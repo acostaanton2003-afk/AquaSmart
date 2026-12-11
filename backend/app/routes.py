@@ -3,15 +3,17 @@ import os
 import sqlite3
 from secrets import compare_digest
 from typing import Annotated
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, model_validator
 
 from app.local_repository import LocalMonitoringRepository
 from app.schemas import Alert, DatabaseHealth, History, Incident, MapPoint, Overview, Sector, Sensor, Summary, Tank
 from app.service import MonitoringService, ResourceNotFound
+from app.simulation import get_simulation
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -126,3 +128,33 @@ def history(sensor_id: UUID, parameters: Annotated[HistoryParameters, Query()], 
 def database_health(repository: Annotated[LocalMonitoringRepository, Depends(get_repository)]):
     repository.ping()
     return DatabaseHealth(status="ok")
+
+
+class SimulationCommand(BaseModel):
+    action: Literal["start", "pause", "reset"]
+    scenario: Literal["normal", "low_level", "leak", "offline"] = "normal"
+
+
+def local_simulation(response: Response):
+    if os.environ.get("AQUASMART_DATA_SOURCE") != "local":
+        raise HTTPException(503, "Local simulation unavailable")
+    response.headers["X-AquaSmart-Source"] = "local"
+    return get_simulation()
+
+
+@router.get("/simulation")
+def simulation_status(response: Response):
+    return local_simulation(response).status()
+
+
+@router.post("/simulation")
+def control_simulation(command: SimulationCommand, request: Request, response: Response):
+    if not request.client or request.client.host not in ("127.0.0.1", "::1"):
+        raise HTTPException(403, "Simulation controls require loopback access")
+    origin = request.headers.get("origin")
+    if origin and origin not in ("http://127.0.0.1:5173", "http://localhost:5173"):
+        raise HTTPException(403, "Origin not allowed")
+    simulation = local_simulation(response)
+    if command.action == "start":
+        return simulation.start(command.scenario)
+    return simulation.pause() if command.action == "pause" else simulation.reset()

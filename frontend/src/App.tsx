@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react'
 import { fetchOverview, type Overview } from './api/monitoring'
 import { Dashboard } from './components/Dashboard'
 import { Icon, type IconName } from './components/Icon'
+import { SimulationPanel } from './components/SimulationPanel'
+import { MapPanel } from './components/MapPanel'
 
 const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'overview', label: 'Visión general', icon: 'overview' },
   { id: 'tanks', label: 'Tanques', icon: 'tank' },
+  { id: 'simulation', label: 'Simulación IoT', icon: 'sensor' },
+  { id: 'map', label: 'Mapa interactivo', icon: 'map' },
   { id: 'sensors', label: 'Sensores', icon: 'sensor' },
   { id: 'alerts', label: 'Alertas', icon: 'alert' },
   { id: 'incidents', label: 'Incidentes', icon: 'incident' },
@@ -21,13 +25,20 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 8000)
+    let polling: number | undefined
     let current = true
     setLoading(true)
     setError(false)
     fetchOverview(controller.signal).then(result => { if (current) setData(result) })
       .catch(() => { if (current) setError(true) })
-      .finally(() => { window.clearTimeout(timeout); if (current) setLoading(false) })
-    return () => { current = false; controller.abort(); window.clearTimeout(timeout) }
+      .finally(() => {
+        window.clearTimeout(timeout)
+        if (current) {
+          setLoading(false)
+          polling = window.setTimeout(() => setAttempt(value => value + 1), 2000)
+        }
+      })
+    return () => { current = false; controller.abort(); window.clearTimeout(timeout); window.clearTimeout(polling) }
   }, [attempt])
   useEffect(() => {
     if (!menuOpen) return
@@ -59,13 +70,14 @@ export default function App() {
           <h1>Visión general<span>.</span></h1><p>Una mirada clara al agua de tu comunidad.</p></div>
           <button className="refresh-button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>
             <Icon name="refresh" />{loading ? 'Actualizando…' : 'Actualizar'}</button></section>
-        <div className="demo-notice"><Icon name="drop" /><p><strong>Datos sintéticos, propósito real.</strong> Esta demostración usa escenarios históricos fijos.
-          No hay sensores conectados ni integración oficial con Aguas de San Pedro.</p><span>SOLO LECTURA</span></div>
-        {error && <div role="alert" className="error-banner">No se pudieron cargar los datos. Comprueba que FastAPI esté iniciado con AQUASMART_DATA_SOURCE=local y pulsa Actualizar.
+        <div className="demo-notice"><Icon name="drop" /><p><strong>Simulación IoT local.</strong> Historial demostrativo y nuevas mediciones sintéticas en memoria.
+          Sin sensores físicos ni integración oficial con Aguas de San Pedro.</p><span>DATOS SINTÉTICOS</span></div>
+        {error && <div role="alert" className="error-banner">No se pudieron cargar los datos. Comprueba que el servidor local esté iniciado y pulsa Actualizar.
           {data && ' Se conservan los últimos datos cargados.'}</div>}
         {loading && !data && <div role="status" className="loading-state"><div className="skeleton-row">{[0, 1, 2, 3].map(index => <div key={index} />)}</div>
           <p>Cargando datos de AquaSmart…</p></div>}
-        {data && <Dashboard data={data} refreshKey={attempt} />}
+        {data && <><SimulationPanel refreshKey={attempt} onChange={() => setAttempt(value => value + 1)} />
+          <Dashboard data={data} refreshKey={attempt} /><MapPanel refreshKey={attempt} /></>}
         <footer className="page-footer"><span>AquaSmart · Tecnología para un recurso esencial.</span><span>
           {data?.summary.latest_measured_at ? `Última lectura: ${new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'America/Tegucigalpa' }).format(new Date(data.summary.latest_measured_at))} · Honduras` : 'Sin fecha de lectura disponible'}
         </span></footer>

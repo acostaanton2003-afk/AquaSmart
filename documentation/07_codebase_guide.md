@@ -1,7 +1,8 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 04.1, modo local y dashboard responsive funcional. La API usa la
-semilla original, React consume sus contratos y no se necesitan credenciales remotas.
+Estado vigente: fase 05, dashboard local, mapa Leaflet y simulación IoT dinámica.
+Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
+Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
 Las decisiones y procedimientos remotos anteriores se conservan en
 [10_monitoring_api.md](10_monitoring_api.md) y [09_supabase_setup.md](09_supabase_setup.md).
@@ -14,11 +15,14 @@ Las decisiones y procedimientos remotos anteriores se conservan en
 | README.md | Instalación reproducible, configuración, ejecución y pruebas. |
 | .env.example | URL pública de FastAPI para Vite; sin secretos. |
 | backend/.env.example | Selección explícita de fuente y referencias históricas del conector. No se carga automáticamente. |
-| backend/app/main.py | FastAPI, /health, CORS y exposición del header X-AquaSmart-Source. |
-| backend/app/routes.py | Endpoints /monitoring, selección de fuente y denegación remota. |
+| backend/app/main.py | FastAPI, lifespan del único worker de simulación, /health y CORS local GET/POST. |
+| backend/app/routes.py | Contratos GET y controles POST de simulación con guardas local/loopback/Origin. |
+| backend/app/simulation.py | Estado único por proceso, reloj/ciclo, escenarios, pausa/reset, snapshots con RLock y memoria acotada. |
+| backend/app/anomaly_rules.py | Umbrales configurables, histéresis, desequilibrio persistente y ausencia de comunicación. |
+| backend/tests/test_simulation.py | Reglas, escenarios, límites y flujo completo hacia API/mapa con reloj controlado. |
 | backend/app/demo_seed.py | Adaptación limitada de la semilla PostgreSQL a SQLite en memoria; tipado y verificación de 76 filas. |
-| backend/app/local_repository.py | Proyección pública de lectura, últimas muestras, búsqueda y filtros/paginación de historial. |
-| backend/app/service.py | Resumen y transformación de filas a modelos; conserva cálculos de fase 03.1. |
+| backend/app/local_repository.py | Proyección pública de un snapshot del simulador, últimas muestras e historial paginado. |
+| backend/app/service.py | Resumen existente y estados/descripciones del mapa derivados de alertas e incidentes. |
 | backend/app/schemas.py | Contratos Pydantic, UUID, fechas, unidades y exclusión de datos privados. |
 | backend/app/config.py, database.py, repository.py | Conector y consultas PostgreSQL históricos; no se invocan desde las rutas actuales. |
 | backend/tools/set_reader_password.py | Herramienta administrativa conservada y bloqueada por permisos de Supabase; no habilitar LOGIN ni retirar protecciones. |
@@ -30,17 +34,21 @@ Las decisiones y procedimientos remotos anteriores se conservan en
 | database/migrations/, database/tests/ | Modelo PostgreSQL y 69 comprobaciones originales, sin modificaciones en esta fase. |
 | database/supabase/, database/tools/ | Scripts/ejecutor e historial de validación remota; conservar confirmaciones locales bloqueadas. |
 | frontend/src/main.tsx | Entrada React en StrictMode e importación de estilos. |
-| frontend/src/App.tsx | Navegación adaptable, carga de resumen, actualización, errores y aviso de demostración. |
+| frontend/src/App.tsx | Navegación adaptable y polling del resumen cada dos segundos, con cancelación y sin solapar peticiones. |
 | frontend/src/api/monitoring.ts | Tipos del cliente y fetch a FastAPI; verifica JSON básico y fuente local. |
 | frontend/src/components/Dashboard.tsx | Indicadores, tarjetas de tanques, sensores, alertas e incidentes basados en la API. |
 | frontend/src/components/HistoryChart.tsx | Selector de sensor, carga cancelable, gráfico SVG y tabla accesible de muestras. |
 | frontend/src/components/Icon.tsx | Iconos SVG locales sin paquetes ni peticiones externas. |
+| frontend/src/components/SimulationPanel.tsx | Escenarios, comandos iniciar/pausar/reset y explicación de reglas obtenidas del backend. |
+| frontend/src/components/MapPanel.tsx | GET /monitoring/map, filtros, selección y lista funcional aun sin fondo cartográfico. |
+| frontend/src/components/LeafletMap.tsx | Instancia Leaflet, marcadores, popups seguros, atribución y tolerancia a tileerror. |
+| frontend/src/components/*.test.tsx | Pruebas de controles, filtros, estados, selección y Leaflet real en jsdom. |
 | frontend/src/api/health.ts | Cliente de salud histórico, conservado; el dashboard consulta /monitoring. |
 | frontend/src/styles.css | Paleta, composición, foco, estados y media queries de escritorio/tablet/teléfono. |
 | frontend/src/App.test.tsx | Pruebas de UI con fetch simulado: datos, carga, errores, vacío, recuperación y navegación. |
 | frontend/src/App.integration.test.tsx | React con fetch real a FastAPI cuando VITE_LIVE_TEST=true. |
-| frontend/package.json, package-lock.json | Scripts y dependencias fijadas; no se añadieron paquetes. |
-| documentation/04_development_roadmap.md | Orden vigente: 04.1 local, después Data API/Auth/RLS. |
+| frontend/package.json, package-lock.json | Leaflet 1.9.4 y tipos fijados; instalar con npm ci. |
+| documentation/04_development_roadmap.md | Prioridad vigente: demo interactiva local 05; Data API/Auth/RLS sigue aplazado. |
 
 ## Flujo de la aplicación
 
@@ -50,7 +58,13 @@ flowchart LR
     API --> SERVICE["MonitoringService"]
     SERVICE --> REPO["LocalMonitoringRepository"]
     SEED["Semilla SQL versionada"] --> MEMORY["SQLite en memoria"]
-    MEMORY --> REPO
+    MEMORY --> SIM["Simulation: copia en memoria"]
+    SIM --> REPO
+    WORKER["Worker único: ciclo 2 s"] --> SIM
+    RULES["Reglas configurables"] --> SIM
+    CONTROLS["SimulationPanel"] -->|"POST /monitoring/simulation"| API
+    API --> SIM
+    MAP["MapPanel y Leaflet"] -->|"GET /monitoring/map"| API
     REPO -->|"Filas públicas"| SERVICE
     SERVICE -->|"Modelos Pydantic"| UI
     CHART["HistoryChart"] -->|"GET /monitoring/sensors/id/readings"| API
@@ -65,21 +79,29 @@ flowchart LR
    de estado/fecha de las incidencias. No se emulan todas las restricciones PostgreSQL,
    RLS ni Auth. Las 69 pruebas SQL remotas anteriores son evidencia distinta.
 4. Se comprueban los conteos: 1 residencial, 3 sectores, 3 tanques, 9 sensores,
-   48 lecturas, 3 incidencias, 6 eventos y 3 alertas. La carga queda cacheada por proceso.
+   48 lecturas, 3 incidencias, 6 eventos y 3 alertas. Esa base inmutable queda cacheada;
+   Simulation la clona y reset la recupera. Las lecturas nuevas se limitan a 120 por sensor.
 5. El repositorio proyecta solo campos de los contratos públicos y devuelve copias.
    incident_events no tiene proyección. Se excluyen autoría, metadatos de fotografías
-   y alerts.evidence. Los 76 registros se reutilizan, pero solo 70 son legibles.
+   y alerts.evidence. Antes de simular se reutilizan 76 registros y solo 70 son legibles;
+   durante la simulación crecen únicamente las colecciones acotadas de memoria.
 6. El servicio reutiliza los cálculos existentes: tres tanques, nueve sensores,
    ocho con muestras, dos incidencias no resueltas y tres alertas activas.
-   No detecta anomalías nuevas ni usa el reloj del sistema para fingir desconexiones.
+   El motor separado AnomalyRules detecta anomalías sintéticas y Simulation deduplica/cierra
+   alertas. telemetry_status distingue histórico, comunicación activa, en espera y ausencia.
 7. App carga el resumen con fetch y AbortController; los cambios de intento cancelan
-   solicitudes anteriores. Actualizar no simula nuevos valores. Si falla, conserva el
+   solicitudes anteriores. El polling se programa dos segundos después de completar cada
+   petición para evitar solapamientos. Solo el worker genera valores; si falla HTTP, conserva el
    resumen previo con un aviso; en el primer intento muestra carga o error sin inventar métricas.
 8. HistoryChart obtiene el historial seleccionado y ordena cronológicamente la serie para
    dibujarla. Usa % para nivel y L/min para caudal; no mezcla unidades. Un historial vacío
    conserva un mensaje explícito, sin sustituir muestras por cero.
-9. La interfaz muestra origen demostrativo y horas de Honduras (UTC−6). Las lecturas son
-   del 10 de diciembre de 2026. No se presentan como datos en vivo.
+9. La interfaz muestra origen demostrativo y horas de Honduras (UTC−6). La semilla es del
+   10 de diciembre; las lecturas generadas usan el reloj del simulador. origin diferencia
+   historical/simulation y el gráfico prioriza las muestras nuevas para no mezclar días y segundos.
+10. El mapa hereda advertencias/críticos de los sensores a tanques y sectores. Los incidentes
+   abiertos/en progreso conservan su advertencia histórica. Sin mosaicos externos siguen
+   funcionando marcadores y lista. No se descargan mapas offline.
 
 ## Configuración y seguridad
 
@@ -102,7 +124,9 @@ El usuario reportó conexión administrativa con TLS y validación de marcador/r
 la herramienta se detuvo al intentar cambiar log_statement con SQLSTATE 42501.
 No se recibió una comprobación remota independiente de Codex. El aprovisionamiento queda
 bloqueado y su historial se conserva; no quitar protecciones ni habilitar LOGIN.
-La siguiente integración utilizará Data API + Auth + RLS y requiere autorización específica.
+La siguiente integración remota utilizará Data API + Auth + RLS y requiere autorización específica.
+Los comandos de simulación solo modifican memoria y requieren loopback y Origin local permitido.
+Usar un solo worker. No reutilizar estos controles sin autenticación en un despliegue público.
 
 ## Cómo modificar y verificar
 
@@ -114,8 +138,8 @@ La siguiente integración utilizará Data API + Auth + RLS y requiere autorizaci
   se abre con botón/overlay/Escape y se apilan paneles; la tabla conserva scroll interno.
 - Gráfico: SVG y tabla de valores sin biblioteca; no se implementa todavía zoom o exportación.
 
-Pruebas realmente ejecutadas en 04.1: 199 backend aprobadas; frontend 10 unitarias y
-una integración real con FastAPI aprobadas (11 en ejecución con VITE_LIVE_TEST=true);
+Pruebas realmente ejecutadas en 05: 212 backend aprobadas; frontend 15 unitarias y
+dos integraciones reales con FastAPI aprobadas (17 con VITE_LIVE_TEST=true);
 compilación TypeScript/Vite correcta. Persiste una advertencia previa de Starlette/HTTPX.
 La ejecución frontend normal omite explícitamente la integración si falta su variable.
 
@@ -128,11 +152,10 @@ unidades, ausencia de muestras, fallo del backend y recuperación.
 
 ## Funcionalidades implementadas y pendientes
 
-Implementado: dashboard responsive local, indicadores, niveles por tanque, gráfico y
-tabla de historial, estado configurado de sensores, alertas precalculadas, incidencias,
-navegación, carga/error/vacío y actualización. Todo consume FastAPI y datos sintéticos.
+Implementado: dashboard responsive, mapa Leaflet/OSM con filtros y selección, escenarios
+IoT controlables, polling, historial, estado de comunicación, alertas por cuatro reglas,
+deduplicación y memoria acotada. El flujo completo usa FastAPI y datos sintéticos.
 
-Pendiente: Data API/Auth/RLS efectivos, conexión remota del dashboard, mapa real, reportes,
-fotografías, simulador IoT en tiempo real, reglas de detección, RA funcional prioritaria
-y despliegue. Docker permanece aplazado como mejora opcional. No se entrenó ML ni existe
+Pendiente: Data API/Auth/RLS efectivos, conexión remota, reportes, fotografías,
+RA funcional a cargo de compañeros y despliegue. Docker permanece aplazado como mejora opcional. No se entrenó ML ni existe
 integración oficial con Aguas de San Pedro. Esta fase no modifica datos o permisos remotos.

@@ -16,13 +16,19 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 04.1: modo local y dashboard | Reutilización de semillas y dashboard React responsive consumiendo FastAPI | Colaboración sin credenciales, pruebas backend/frontend/integración y build; revisión visual manual pendiente si falla el navegador |
 | 04.2: Data API, Auth y RLS (siguiente) | Lectura remota con FastAPI y usuarios de aplicación | Nueva autorización, políticas y permisos mínimos comprobados antes de exponer datos; sin credenciales administrativas en la aplicación |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
-| 05: IoT simulado y alertas | Escenarios reproducibles y reglas | Casos normales, límites, desconexión y consumo probados |
+| 05: mapa y simulación IoT local (vigente) | Leaflet/OSM, escenarios controlados, polling y reglas explicables | Iniciar, pausar, restablecer; detectar nivel bajo, caudal, desequilibrio y ausencia de comunicación; memoria acotada y flujo API/UI/mapa probado |
 | 06: RA | RA funcional prioritaria; alternativa gratuita si AR.js falla | Un marcador en teléfono acordado, con ficha alternativa y limitaciones documentadas |
 | 07: anomalías | Evaluación de reglas y necesidad de ampliación | Reglas explicadas y ejemplos; ML solo mediante ampliación autorizada y evidencia de datos adecuados |
 | 08: integración y seguridad | Flujo completo y revisión | Pruebas relevantes, ausencia de secretos, permisos y vista móvil verificados |
 | 09: entrega | Docker opcional, demo HTTPS y documentación final | Enlace revisado, condiciones gratuitas confirmadas, ensayo y alternativa local disponibles |
 
 ## Dependencias y controles tempranos
+Orden actualizado por autorización del usuario: completar la demo local interactiva de fase 05
+antes de retomar Data API/Auth/RLS. RA corresponde a los compañeros; fotografías quedan para
+la siguiente fase. No ejecutar operaciones Supabase ni prolongar el aprovisionamiento bloqueado.
+La guía operativa para presentar el 12 de diciembre de 2026 está en
+[11_iot_demo.md](11_iot_demo.md). Docker sigue aplazado.
+
 En fase 01 acordar plazo, responsables, rúbrica y navegadores objetivo. Validar temprano la viabilidad del alojamiento sin publicar ni configurar servicios fuera de la fase autorizada. El backend precede la integración real del dashboard; pueden usarse datos de prueba claramente identificados. Seguridad y pruebas se aplican desde cada fase; la fase 08 consolida el trabajo.
 
 El simulador completo pertenece a la fase 05; las fases 02–04 pueden usar fixtures sintéticos mínimos. No construir anticipadamente módulos de ML o RA. La RA fue aprobada como prioritaria; realizar su prueba técnica en la fase autorizada y evaluar alternativas gratuitas si AR.js falla.

@@ -1,10 +1,14 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 04.1: dashboard local funcional**, con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 05: dashboard, mapa interactivo y simulación IoT local**, con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
-**Todo el contenido es sintético e histórico.** No hay sensores conectados, detección en vivo ni integración oficial con Aguas de San Pedro. No se implementan todavía mapas, RA, fotografías o autenticación remota.
+**Todo el contenido es sintético:** semilla histórica y nuevas mediciones del simulador local.
+Las reglas detectan anomalías durante la simulación; no hay sensores físicos, IA entrenada
+ni integración oficial con Aguas de San Pedro. RA, fotografías y autenticación remota siguen pendientes.
+
+Para la presentación: [guion y reglas de la demo](documentation/11_iot_demo.md).
 
 ## Clonar e instalar
 
@@ -24,7 +28,7 @@ if (-not (Test-Path frontend/.env.local)) {
 }
 ~~~
 
-Si no está disponible el lanzador py, usar un comando Python 3.13 instalado, por ejemplo python -m venv backend/.venv, después de comprobar su versión. No copiar rutas personales de otra computadora. Las versiones de paquetes están fijadas en requirements-dev.txt y package-lock.json. No se añadieron dependencias en esta fase.
+Si no está disponible el lanzador py, usar un comando Python 3.13 instalado, por ejemplo python -m venv backend/.venv, después de comprobar su versión. No copiar rutas personales de otra computadora. Las versiones de paquetes están fijadas en requirements-dev.txt y package-lock.json. Fase 05 añade Leaflet 1.9.4 y sus tipos TypeScript; al actualizar el repositorio ejecutar npm.cmd ci en frontend/.
 
 VITE_API_BASE_URL es una URL pública de FastAPI. La plantilla usa http://127.0.0.1:8000.
 No poner contraseñas, tokens o claves de Supabase en variables VITE_.
@@ -36,7 +40,7 @@ Terminal 1, desde la raíz:
 
 ~~~powershell
 $env:AQUASMART_DATA_SOURCE = 'local'
-.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --workers 1
 ~~~
 
 Terminal 2, desde la raíz:
@@ -66,7 +70,9 @@ archivos de base de datos. No ejecuta migraciones PostgreSQL ni certifica sus re
 
 Las respuestas respetan los modelos públicos: 70 filas legibles, con seis eventos privados
 excluidos. /overview devuelve ocho últimas lecturas; los historiales reúnen las 48 muestras.
-Los datos se cargan una vez por proceso: reiniciar FastAPI después de modificar la semilla.
+La semilla se carga una vez por proceso. La simulación trabaja sobre una copia en memoria;
+Restablecer recupera las 76 filas originales. Reiniciar FastAPI también descarta la simulación.
+Usar un solo worker y una instancia de backend para compartir el escenario entre pestañas.
 
 El servicio calcula el resumen existente y Pydantic define la respuesta. React consulta
 /monitoring/overview y /monitoring/sensors/{sensor_id}/readings. El header
@@ -82,7 +88,9 @@ Invoke-RestMethod http://127.0.0.1:8000/monitoring/overview
 
 Se esperan tres tanques, nueve sensores, ocho con muestras, tres alertas activas y dos
 incidentes no resueltos. Los niveles finales son 15%, 65% y 65%, según la semilla.
-Actualizar vuelve a consultar; no genera nuevos datos. /health solo comprueba el proceso.
+Actualizar vuelve a consultar; el dashboard también hace polling cada dos segundos.
+Solo el simulador de backend genera mediciones al iniciarlo, independientemente del navegador.
+/health solo comprueba el proceso.
 En modo local, /monitoring/database-health comprueba la fuente de fixtures, no Supabase.
 
 ## Pruebas y compilación
@@ -114,13 +122,14 @@ La advertencia previa de Starlette/HTTPX no se resuelve instalando dependencias 
 
 1. Abrir el dashboard con ambos servidores activos; comprobar identidad AquaSmart y aviso demostrativo.
 2. Revisar escritorio (1440 px), tablet (768 px) y teléfono (390 y 360 px) en las herramientas del navegador.
-3. En móvil, abrir/cerrar navegación y entrar a Tanques, Sensores, Alertas e Incidentes.
+3. En móvil, abrir/cerrar navegación y entrar a Simulación IoT, Mapa, Tanques, Sensores, Alertas e Incidentes.
 4. Cambiar el selector del gráfico a nivel, caudal y al sensor del Tanque Demo 3 sin muestras.
 5. Abrir Ver valores de las muestras y comprobar unidades y horas de Honduras.
-6. Pulsar Actualizar: los valores históricos se conservan porque no hay simulación en vivo.
+6. Iniciar Normal, aplicar Nivel bajo, Posible fuga y Sin comunicación; observar los cambios, pausar y restablecer.
 7. Detener FastAPI y pulsar Actualizar: debe aparecer un error y conservarse el último resumen.
 8. Reiniciar FastAPI y actualizar; comprobar recuperación y navegación con teclado/foco visible.
-9. Revisar que solo la tabla pueda desplazarse horizontalmente en pantallas estrechas.
+9. Revisar filtros y selección del mapa; sin internet los marcadores y la lista siguen disponibles aunque falle el fondo.
+10. Revisar que solo la tabla pueda desplazarse horizontalmente en pantallas estrechas.
 
 ## Estado remoto y siguientes funcionalidades
 
@@ -131,7 +140,7 @@ nuevos intentos ni habilitar LOGIN como parte de esta fase.
 
 La siguiente integración será FastAPI → Data API con Auth y RLS, después de su autorización
 específica. No está implementada. No se expone aquasmart ni se usan credenciales remotas
-en la demo. Mapas, RA funcional, fotografías, simulación IoT y despliegue siguen pendientes.
+en la demo. RA funcional, fotografías, integración remota y despliegue siguen pendientes.
 Docker permanece como mejora futura opcional.
 
 ## Colaboración y documentación

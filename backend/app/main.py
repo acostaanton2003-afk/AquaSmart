@@ -1,16 +1,37 @@
 """AquaSmart process health and protected, read-only monitoring API."""
+import asyncio
+from contextlib import asynccontextmanager, suppress
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.routes import router
+from app.simulation import get_simulation, simulation_worker
 
-app = FastAPI(title="AquaSmart API")
+
+@asynccontextmanager
+async def lifespan(application):
+    task = None
+    if os.environ.get("AQUASMART_DATA_SOURCE") == "local":
+        get_simulation()  # Initialize once before accepting concurrent HTTP requests.
+        task = asyncio.create_task(simulation_worker())
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+            get_simulation().pause()
+
+
+app = FastAPI(title="AquaSmart API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["GET"],
-    allow_headers=["Authorization"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
     allow_credentials=False,
     expose_headers=["X-AquaSmart-Source"],
 )

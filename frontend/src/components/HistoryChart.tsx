@@ -7,7 +7,9 @@ export function measurementTime(value: string) {
 }
 
 function Plot({ history }: { history: History }) {
-  const readings = [...history.items].reverse()
+  const [includeHistorical, setIncludeHistorical] = useState(false)
+  const generated = history.items.filter(item => item.origin === 'simulation')
+  const readings = [...(generated.length && !includeHistorical ? generated : history.items)].reverse()
   if (!readings.length) return <div className="empty chart-empty">Este sensor no tiene muestras en la demostración.</div>
   const maximum = history.unit === '%' ? 100 : Math.max(1, ...readings.map(item => item.value)) * 1.15
   const start = Date.parse(readings[0].measured_at)
@@ -16,6 +18,8 @@ function Plot({ history }: { history: History }) {
     y: 202 - item.value / maximum * 170, item }))
   const line = points.map(point => `${point.x},${point.y}`).join(' ')
   return <>
+    {generated.length > 0 && <label className="chart-scope"><input type="checkbox" checked={includeHistorical}
+      onChange={event => setIncludeHistorical(event.target.checked)} /> Incluir historial original de la semilla</label>}
     <div className="chart-legend"><span className="legend-dot" /> Medición simulada<span>{readings.length} muestras · {history.unit}</span></div>
     <svg className="history-chart" viewBox="0 0 720 250" role="img" aria-label={`Historial de mediciones en ${history.unit}`}>
       <defs><linearGradient id="water-fill" x1="0" y1="0" x2="0" y2="1">
@@ -46,7 +50,7 @@ export function HistoryChart({ sensors, tanks, refreshKey }: { sensors: Sensor[]
   const [history, setHistory] = useState<History | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
-    setHistory(null)
+    setHistory(current => current?.sensor_id === sensorId ? current : null)
     setError(false)
     if (!sensorId) return
     const controller = new AbortController()
@@ -67,6 +71,6 @@ export function HistoryChart({ sensors, tanks, refreshKey }: { sensors: Sensor[]
     {!sensorId ? <p className="empty">No hay sensores disponibles.</p>
       : error ? <p role="alert" className="empty">No se pudo cargar el historial. Usa Actualizar para reintentar.</p>
         : !history ? <p role="status" className="empty chart-empty">Cargando historial…</p> : <Plot history={history} />}
-    <p className="panel-note">Serie histórica fija · Hora de Honduras (UTC−6). No representa mediciones en vivo.</p>
+    <p className="panel-note">Hora de Honduras (UTC−6). Datos sintéticos: semilla o simulación IoT local, nunca sensores físicos.</p>
   </section>
 }

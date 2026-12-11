@@ -33,6 +33,7 @@ class Reading(BaseModel):
     measured_at: AwareDatetime
     received_at: AwareDatetime
     source: Literal["simulated"]
+    origin: Literal["historical", "simulation"] = "historical"
 
 
 class Sensor(Residential):
@@ -42,6 +43,7 @@ class Sensor(Residential):
     status: Literal["enabled", "disabled"]
     unit: Literal["%", "L/min"]
     latest_reading: Reading | None = None
+    telemetry_status: Literal["historical", "online", "offline", "pending"] = "historical"
 
 
 class Incident(Location):
@@ -59,18 +61,21 @@ class Alert(BaseModel):
     id: UUID
     sensor_id: UUID
     reading_id: UUID | None
-    rule_code: Literal["low_level", "possible_leak", "sensor_offline"]
+    rule_code: Literal["low_level", "possible_leak", "sensor_offline", "flow_imbalance"]
     severity: Literal["warning", "critical"]
     message: str
     opened_at: AwareDatetime
     closed_at: AwareDatetime | None
     source: Literal["simulated"]
+    origin: Literal["historical", "simulation"] = "historical"
 
 
 class MapPoint(Location):
     id: UUID
     kind: Literal["residential", "sector", "tank", "sensor", "incident"]
     label: str
+    status: Literal["normal", "warning", "critical"] = "normal"
+    description: str = "Ubicación demostrativa"
 
 
 class Summary(BaseModel):
