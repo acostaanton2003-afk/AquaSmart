@@ -2,9 +2,30 @@
 
 ## Estado y lectura educativa
 
-Diseño recomendado, no implementado. No existen tablas de negocio, migraciones, RLS ni Storage configurados. El código sigue limitado al flujo GET /health. Alcance y aceptación funcional en [alcance](01_project_scope.md) y [requisitos](02_requirements.md); arquitectura en [03_architecture.md](03_architecture.md); reglas generales de protección en [seguridad](05_security_guidelines.md).
+Diseño aprobado en fase 02.1; fase 02.2 agrega scripts SQL, sin ejecución real ni base configurada. La sección siguiente registra los ajustes y prevalece sobre formulaciones futuras del diseño histórico. El código sigue limitado al flujo GET /health. Alcance y aceptación funcional en [alcance](01_project_scope.md) y [requisitos](02_requirements.md); arquitectura en [03_architecture.md](03_architecture.md); reglas generales de protección en [seguridad](05_security_guidelines.md).
 
 Una tabla agrupa elementos de una misma clase. Una clave primaria (PK) identifica una fila; una clave foránea (FK) enlaza una fila existente de otra tabla. Una relación 1:N permite que un padre tenga varios hijos. Por ejemplo: una residencial contiene sectores; un sector contiene un tanque; el tanque tiene sensores; cada sensor acumula lecturas. Una incidencia es un reporte humano, mientras una alerta es una sospecha automática basada en reglas.
+
+## Implementación preparada en fase 02.2
+
+Los scripts están en [database/README.md](../database/README.md), con orden, ejemplos SELECT/JOIN, semillas y pruebas. No se ejecutaron en PostgreSQL: no se detectó un entorno local en PATH, servicios o rutas habituales. Esta sección actualiza las decisiones del diseño 02.1; las verificaciones de cierre 02.1 más abajo se conservan como registro histórico.
+
+- Se utiliza el esquema propio aquasmart y las ocho tablas aprobadas.
+- incidents.source distingue user_report de demo_seed. Un reporte humano nuevo requiere reporter_id; los fixtures tienen autor/actor nulos y no crean identidades Auth.
+- PostgreSQL general conserva UUID de identidad sin FK; el adaptador futuro separado agrega FK a auth.users con SET NULL. Esto prepara identidad, no valida usuarios ni autentica solicitudes en el esquema general.
+- FK compuestas implementan tanque/sector y lectura/sensor. Requieren UNIQUE adicionales (id, sector_id) y (id, sensor_id), justificados para integridad.
+- La configuración estructural de catálogo es inmutable desde su creación: sector/residencial, tanque/sector y sensor/tanque/tipo/rol. Es más conservador que permitir cambios hasta tener historia.
+- Triggers mínimos validan nivel según sensor y compatibilidad de regla/sensor. Lecturas y eventos históricos no se editan ni eliminan; se admite anonimización de actor para futura eliminación Auth. Esta excepción exige restringir permisos en integración.
+- INSERT de incidencia crea su evento inicial con id igual al de la incidencia (válido entre tablas distintas). INSERT de evento posterior bloquea la incidencia, valida secuencia y actualiza estado atómicamente. Un constraint trigger diferido rechaza un estado final sin historia coherente.
+- RLS está escrito en las ocho tablas, sin políticas permisivas. Se revoca PUBLIC y no se conceden roles de aplicación. Son controles en los scripts, no controles desplegados o probados.
+- Nuevos reportes humanos, claims, políticas de negocio, Storage, EXIF, bytes de fotos, motor de anomalías y consumo siguen sin implementar. Una ruta de archivo válida no implica un archivo real.
+- Referencias de autor/actor no tienen predeterminado en SQL general; la futura capa autenticada deberá suministrarlas. No se inventan UUID de cuentas para semillas.
+
+### Fixtures y validación pendiente
+Cantidades previstas: 1 residencial, 3 sectores, 3 tanques, 9 sensores, 48 lecturas, 3 incidencias, 6 eventos y 3 alertas. La ampliación de un tanque a tres da contenido a los tres sectores pedidos, sin multitenencia. Los UUID y fechas son fijos; tres eventos iniciales se crean automáticamente. Datos/fotos personales excluidos; fotos nulas. Las alertas son fixtures precalculados, no resultados de un motor.
+
+Se prepararon 60 comprobaciones de integridad y 9 de reproducibilidad, todas con guardas de base aislada y ROLLBACK. Ejecución real: 0; compatibilidad, concurrencia y permisos bajo identidades reales pendientes. No se usó SQLite ni se instalaron herramientas globales. Ver [database/README.md](../database/README.md) para límites y comandos.
+
 
 ## Evaluación crítica y entidades recomendadas
 

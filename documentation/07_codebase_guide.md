@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Esta guía describe el código existente y el diseño documental al cierre de la fase 02.1. El comportamiento ejecutable no cambió desde la fase 01.1. Para instalación, versiones y comandos completos, consultar [README](../README.md). Para decisiones futuras, consultar [arquitectura](03_architecture.md); para resultados de ejecución, [registro de verificaciones](06_local_development.md). Mantener esta guía actualizada al finalizar cada fase.
+Esta guía describe el código y los scripts preparados al cierre de la fase 02.2. El comportamiento del frontend/backend no cambió desde la fase 01.1. El SQL aún no fue ejecutado en PostgreSQL. Para instalación, versiones y comandos completos, consultar [README](../README.md). Para decisiones futuras, consultar [arquitectura](03_architecture.md); para resultados de ejecución, [registro de verificaciones](06_local_development.md). Mantener esta guía actualizada al finalizar cada fase.
 
 ## Estructura actual y responsabilidades
 
@@ -17,7 +17,14 @@ Esta guía describe el código existente y el diseño documental al cierre de la
 | documentation/05_security_guidelines.md | Tratamiento de datos, secretos, entradas y acceso futuro. |
 | documentation/06_local_development.md | Herramientas, dependencias, resultados y registro de las fases 01 y 01.1. |
 | documentation/07_codebase_guide.md | Orientación para comprender y modificar la base de código actual. |
-| documentation/08_database_design.md | Modelo relacional propuesto, diccionario, relaciones, integridad, RA y seguridad conceptual; no contiene migraciones ni tablas implementadas. |
+| documentation/08_database_design.md | Diccionario y decisiones del modelo, con ajustes SQL de fase 02.2. |
+| database/README.md | Orden de ejecución, comprensión del SQL, consultas y límites de validación. |
+| database/migrations/001_create_schema.sql | Ocho tablas e índices, restricciones, RLS y permisos iniciales. |
+| database/migrations/002_integrity_rules.sql | Triggers mínimos para validación entre filas e historia atómica. |
+| database/seeds/001_demo_data.sql | Fixtures sintéticos, sin usuarios Auth ni fotos, repetibles por UUID fijo. |
+| database/tests/001_integrity.sql | 60 comprobaciones SQL preparadas con ROLLBACK; motor real pendiente. |
+| database/tests/002_seed_reproducibility.sql | 9 comprobaciones de repetición de semillas sin contaminación. |
+| database/supabase/001_auth_references.sql | Adaptador futuro manual de FK a Auth; no ejecutado. |
 | backend/app/__init__.py | Define el paquete Python app; no contiene lógica de negocio. |
 | backend/app/main.py | Crea FastAPI, limita CORS, define HealthResponse y atiende GET /health. |
 | backend/tests/test_health.py | Tres pruebas: respuesta de salud, origen local permitido y origen externo sin autorización CORS. |
@@ -35,7 +42,7 @@ Esta guía describe el código existente y el diseño documental al cierre de la
 | frontend/tsconfig.json | Comprobación TypeScript estricta para fuentes y configuración Vite. |
 | frontend/vite.config.ts | Plugin React y configuración Vitest con jsdom y limpieza de mocks. |
 
-Generados localmente y excluidos de Git: backend/.venv/, backend/.pytest_cache/, archivos __pycache__/, frontend/node_modules/, frontend/dist/ y frontend/.env.local. No existen todavía carpetas de base de datos, IoT, ML, RA ni despliegue: se incorporarán solo cuando haya trabajo real autorizado.
+Generados localmente y excluidos de Git: backend/.venv/, backend/.pytest_cache/, archivos __pycache__/, frontend/node_modules/, frontend/dist/ y frontend/.env.local. Existe database/ con scripts SQL; todavía no hay carpetas de IoT, ML, RA ni despliegue.
 
 ## Puntos de entrada y flujo actual
 
@@ -76,7 +83,7 @@ Seguir primero la instalación y los dos comandos de inicio del [README](../READ
 
 Para leer el código, recorrer index.html → main.tsx → App.tsx → api/health.ts → backend/app/main.py; después revisar las pruebas correspondientes. La configuración de la API vive en el backend; VITE_API_BASE_URL vive en frontend/.env.local y requiere reiniciar Vite si cambia. VITE_LIVE_TEST es una opción de pruebas, no una funcionalidad del producto.
 
-Antes de editar, revisar Git y AGENTS.md. Cambiar textos/estructura en App, presentación en CSS, consulta HTTP en api/health.ts o contrato de salud en main.py. Si cambia un contrato, actualizar cliente y pruebas juntos. Ejecutar pruebas y build siguiendo README y registrar resultados reales. No agregar módulos de negocio ni iniciar fase 02.2 sin autorización. Actualizar esta guía al cerrar cada fase y proponer el commit manual correspondiente.
+Antes de editar, revisar Git y AGENTS.md. Cambiar textos/estructura en App, presentación en CSS, consulta HTTP en api/health.ts o contrato de salud en main.py. Si cambia un contrato, actualizar cliente y pruebas juntos. Ejecutar pruebas y build siguiendo README y registrar resultados reales. No conectar la base, agregar módulos de negocio ni iniciar fase 02.3 sin autorización. Actualizar esta guía al cerrar cada fase y proponer el commit manual correspondiente.
 
 ## Revisión visual manual en navegador
 
@@ -95,6 +102,6 @@ Esta es una comprobación manual pendiente; no se presenta como ejecutada autom�
 
 Implementado: pantalla inicial adaptable, consulta/reintento de salud, API local con CORS restringido, pruebas y build reproducible.
 
-Diseñado, sin implementar: [modelo relacional de fase 02.1](08_database_design.md). Propone residentials → sectors → tanks → sensors → sensor_readings; incidents con incident_events y una foto privada opcional; alerts asociadas al sensor y, cuando corresponde, una lectura. auth.users se contempla como identidad externa futura. Un campo del tanque identifica su marcador RA. Este modelo no participa todavía en GET /health.
+Diseñado y materializado en scripts pendientes de ejecución real: [modelo relacional](08_database_design.md) y [guía SQL](../database/README.md). Propone residentials → sectors → tanks → sensors → sensor_readings; incidents con incident_events y una foto privada opcional; alerts asociadas al sensor y, cuando corresponde, una lectura. auth.users se contempla como identidad externa futura. Un campo del tanque identifica su marcador RA. Este modelo no participa todavía en GET /health.
 
 Pendiente: dashboard, series temporales, mapa real, reportes y fotografías funcionales, seguimiento, simulación IoT, alertas por reglas explicables, autenticación, persistencia, RA funcional prioritaria y despliegue. Infraestructura y sensores serán simulados. No existe modelo ML entrenado ni integración oficial con Aguas de San Pedro.

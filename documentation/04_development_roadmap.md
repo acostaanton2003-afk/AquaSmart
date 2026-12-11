@@ -7,7 +7,8 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 01: entorno y estructura | Versiones compatibles, estructura mínima y herramientas de desarrollo | Frontend y backend mínimos ejecutables en Windows con instrucciones verificadas; lockfiles versionados |
 | 01.1: organización y documentación | Formato legible del código y política de commits | Pruebas y build verificados; commit independiente recomendado |
 | 02.1: diseño de datos | Modelo, diccionario, relaciones y seguridad conceptual | Documentación coherente y revisada; sin SQL ni configuración externa |
-| 02.2: siguiente etapa de datos | Alcance de migraciones y pruebas de integridad por autorizar | No iniciada; requiere autorización específica |
+| 02.2: implementación SQL | Migraciones, fixtures y 69 comprobaciones preparadas | Scripts y documentación listos; ejecución PostgreSQL real pendiente por entorno no disponible |
+| 02.3: siguiente integración | Alcance por autorizar; priorizar ejecución real del SQL antes de conectar API | No iniciada; no hay permiso implícito para servicios o herramientas globales |
 | 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
 | 03: frontend | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
@@ -39,6 +40,9 @@ Las fases 00 y 01 se consolidaron manualmente en 6b1b33d, con Summary feat: init
 La fase 01.1 se registró en d4dce8f (chore: improve code readability and maintainability). Se cerró con cambios de organización y documentación sin funcionalidades nuevas.
 
 ## Cierre de fase 02.1
-Diseño documental en [08_database_design.md](08_database_design.md): ocho entidades de dominio, relaciones, diccionario, ejemplos y permisos conceptuales. Guía del código y arquitectura actualizadas. No se crearon migraciones, tablas, servicios ni dependencias. El flujo GET /health no cambió. Fase 02.2 no iniciada y pendiente de autorización específica.
+Diseño documental en [08_database_design.md](08_database_design.md): ocho entidades de dominio, relaciones, diccionario, ejemplos y permisos conceptuales. Guía del código y arquitectura actualizadas. No se crearon migraciones, tablas, servicios ni dependencias. El flujo GET /health no cambió. El cierre de fase 02.1 quedó registrado en 54aae06. La fase 02.2 se autorizó posteriormente y se detalla abajo.
 
 Recomendación: registrar ahora un commit documental independiente para esta etapa, antes de continuar.
+
+## Cierre de fase 02.2
+Scripts PostgreSQL organizados, fixtures sintéticos y 69 comprobaciones SQL preparados. No se detectó PostgreSQL local; 0 pruebas SQL ejecutadas. Sin Supabase configurado ni cambios frontend/backend. Guía de ejecución y controles implementados/preparados/pendientes en database/README.md. Registrar un commit independiente antes de avanzar; fase 02.3 pendiente de autorización.

@@ -1,5 +1,5 @@
 # Arquitectura y decisiones
-Estado: fase 01 implementa únicamente FastAPI /health, React/Vite, CORS local e integración. Fase 02.1 define el diseño relacional, sin implementación. Persistencia y negocio pendientes.
+Estado: fase 01 implementa únicamente FastAPI /health, React/Vite, CORS local e integración. Fase 02.1 define el modelo y fase 02.2 agrega scripts SQL/fixtures/pruebas aún no ejecutados en PostgreSQL. Persistencia conectada y negocio pendientes.
 
 ## Flujo y módulos
 Navegador React → API FastAPI → PostgreSQL de Supabase.
@@ -12,7 +12,7 @@ El diccionario y diagrama de referencia están en [08_database_design.md](08_dat
 
 El diseño refina el concepto inicial equipment en tanques/sensores concretos. La foto opcional se representa dentro de incidents en lugar de una tabla attachments; el marcador RA es un código único en tanks. Se conserva incident_events por el requisito de seguimiento con actor y hora. Consumo sigue siendo derivado del caudal de salida.
 
-La autorización 02.1 no incluye SQL, configuración Supabase ni cambios en la API. Las restricciones entre tablas y las operaciones transaccionales se concretarán en una fase de implementación autorizada.
+La autorización 02.1 no incluye SQL, configuración Supabase ni cambios en la API. Fase 02.2 materializa estas reglas en scripts dentro de database/: FK compuestas para coherencia, triggers mínimos e historial de incidencias atómico. Las pruebas reales de PostgreSQL y la integración quedan pendientes; ver database/README.md desde la raíz del repositorio.
 
 ## Decisiones técnicas
 | Tecnología | Decisión y criterio |
