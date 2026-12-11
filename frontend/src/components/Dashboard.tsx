@@ -1,10 +1,11 @@
-import type { Overview } from '../api/monitoring'
+import type { Overview, Alert } from '../api/monitoring'
+import { TankCard } from './TankCard'
 import { HistoryChart, measurementTime } from './HistoryChart'
 import { Icon, type IconName } from './Icon'
 
 function Empty({ children }: { children: string }) { return <p className="empty">{children}</p> }
 
-export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: number }) {
+export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }: { data: Overview; refreshKey: number; onReportAlert?: (alert: Alert) => void; onIncidentSelect?: (id: string) => void }) {
   const { summary } = data
   const stats: { label: string; value: number; detail: string; icon: IconName; tone: string }[] = [
     { label: 'Tanques', value: summary.tanks, detail: `${summary.sectors} sectores en la residencial`, icon: 'tank', tone: 'blue' },
@@ -24,21 +25,7 @@ export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: nu
       <div className="section-heading"><div><h2 id="tanks-title">El agua, tanque a tanque</h2><p>Último nivel sintético disponible · actualización automática.</p></div>
         <span className="subtle-tag">Capacidad y nivel</span></div>
       <div className="tanks-grid">{!data.tanks.length ? <Empty>No hay tanques registrados.</Empty> : data.tanks.map(tank => {
-        const sensor = data.sensors.find(item => item.tank_id === tank.id && item.measurement_kind === 'level')
-        const level = sensor?.latest_reading?.value ?? null
-        const alert = activeAlerts.some(item => item.sensor_id === sensor?.id)
-        return <article className="tank-card" key={tank.id}>
-          <div className="tank-card-top"><span className="tank-symbol"><Icon name="tank" /></span>
-            <span className={`badge ${alert ? 'critical' : level === null ? 'neutral' : 'info'}`}>
-              {alert ? 'Alerta de nivel' : level === null ? 'Sin muestras' : 'Muestra disponible'}</span></div>
-          <h3>{tank.name}</h3><p>{data.sectors.find(sector => sector.id === tank.sector_id)?.name ?? 'Sector sin identificar'}</p>
-          <div className="tank-level"><strong>{level === null ? '—' : `${level}%`}</strong><span>nivel registrado</span></div>
-          <div className={`water-track ${alert ? 'low' : ''}`} role="meter" aria-label={`Nivel de ${tank.name}`}
-            aria-valuemin={0} aria-valuemax={100} aria-valuenow={level ?? undefined} aria-valuetext={level === null ? 'Sin muestras' : `${level}%`}>
-            <span style={{ width: `${Math.min(100, Math.max(0, level ?? 0))}%` }} /></div>
-          <div className="tank-meta"><span>Capacidad <b>{tank.capacity_m3} m³</b></span>
-            <span>{sensor?.latest_reading ? measurementTime(sensor.latest_reading.measured_at) : 'Sin hora registrada'}</span></div>
-        </article>
+        return <TankCard key={tank.id} tank={tank} data={data} />
       })}</div>
     </section>
     <div className="analysis-grid"><HistoryChart sensors={data.sensors} tanks={data.tanks} refreshKey={refreshKey} />
@@ -50,6 +37,7 @@ export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: nu
           return <li key={alert.id}><span className={`alert-icon ${alert.severity}`}><Icon name="alert" /></span><div>
             <span className={`severity-text ${alert.severity}`}>{alert.severity === 'critical' ? 'CRÍTICA' : 'ATENCIÓN'}</span>
             <p>{alert.message}</p><small>{alert.origin === 'simulation' ? 'Simulación IoT' : 'Histórica'} · {data.tanks.find(tank => tank.id === sensor?.tank_id)?.name} · {measurementTime(alert.opened_at)}</small>
+            {onReportAlert && <button className="inline-action" onClick={() => onReportAlert(alert)}>Reportar incidente →</button>}
           </div></li>
         })}</ul>}
         <p className="panel-note">Reglas configurables sobre mediciones sintéticas. Una posible fuga requiere verificación humana.</p>
@@ -77,7 +65,8 @@ export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: nu
         <li key={incident.id}><span className={`incident-dot ${incident.status}`} /><div>
           <span className={`badge ${incident.status === 'resolved' ? 'resolved' : 'neutral'}`}>
             {{ open: 'Abierto', in_progress: 'En progreso', resolved: 'Resuelto' }[incident.status]}</span>
-          <p>{incident.description}</p><small>{data.tanks.find(tank => tank.id === incident.tank_id)?.name} · {measurementTime(incident.created_at)}</small>
+          <p>{incident.title || incident.description}</p><small>{data.tanks.find(tank => tank.id === incident.tank_id)?.name} · {measurementTime(incident.created_at)}</small>
+          {onIncidentSelect && <button className="inline-action" onClick={() => onIncidentSelect(incident.id)}>Ver detalle y seguimiento →</button>}
         </div></li>)}</ul>}
     </section></div>
   </>

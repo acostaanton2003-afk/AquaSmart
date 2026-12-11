@@ -17,15 +17,16 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 04.2: Data API, Auth y RLS (siguiente) | Lectura remota con FastAPI y usuarios de aplicación | Nueva autorización, políticas y permisos mínimos comprobados antes de exponer datos; sin credenciales administrativas en la aplicación |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
 | 05: mapa y simulación IoT local (vigente) | Leaflet/OSM, escenarios controlados, polling y reglas explicables | Iniciar, pausar, restablecer; detectar nivel bajo, caudal, desequilibrio y ausencia de comunicación; memoria acotada y flujo API/UI/mapa probado |
-| 06: RA | RA funcional prioritaria; alternativa gratuita si AR.js falla | Un marcador en teléfono acordado, con ficha alternativa y limitaciones documentadas |
+| 06: reportes y experiencia visual (vigente) | Reportes con fotografía sintética local, ubicación, seguimiento y tanques visuales | Crear desde alerta, ver en mapa, avanzar estados y conservar reportes al restablecer; pruebas API/UI y build |
+| RA: fase futura a cargo de compañeros | RA funcional; alternativa gratuita si AR.js falla | Un marcador en teléfono acordado, con ficha alternativa y limitaciones documentadas |
 | 07: anomalías | Evaluación de reglas y necesidad de ampliación | Reglas explicadas y ejemplos; ML solo mediante ampliación autorizada y evidencia de datos adecuados |
 | 08: integración y seguridad | Flujo completo y revisión | Pruebas relevantes, ausencia de secretos, permisos y vista móvil verificados |
 | 09: entrega | Docker opcional, demo HTTPS y documentación final | Enlace revisado, condiciones gratuitas confirmadas, ensayo y alternativa local disponibles |
 
 ## Dependencias y controles tempranos
-Orden actualizado por autorización del usuario: completar la demo local interactiva de fase 05
-antes de retomar Data API/Auth/RLS. RA corresponde a los compañeros; fotografías quedan para
-la siguiente fase. No ejecutar operaciones Supabase ni prolongar el aprovisionamiento bloqueado.
+Orden actualizado: fase 05 integrada en main mediante PR #1 (6ec7172); fase 06 implementa
+reportes y fotografías temporales locales antes de retomar Data API/Auth/RLS. RA corresponde
+a los compañeros. No ejecutar operaciones Supabase ni prolongar el aprovisionamiento bloqueado.
 La guía operativa para presentar el 12 de diciembre de 2026 está en
 [11_iot_demo.md](11_iot_demo.md). Docker sigue aplazado.
 
@@ -48,6 +49,10 @@ No ejecutar operaciones administrativas remotas automáticamente durante instala
 arranque o pruebas. El modo local colaborativo está implementado en 04.1 con las semillas
 existentes y selección explícita de fuente; seguir los comandos reproducibles del README.
 Docker permanece aplazado como mejora futura opcional.
+
+Por cada fase: verificar → commit manual → publicar rama → Pull Request → revisión → merge
+→ actualizar main antes de la siguiente fase. Aplicar [AGENTS.md](../AGENTS.md).
+Fase 06 se trabaja en feat/incident-reporting-demo; no se ejecutan commits, pushes o merges automáticamente.
 
 Orden autorizado: primero modo local y dashboard funcional de 04.1; después integración
 Data API con Auth y RLS, cuando se autorice su implementación. No prolongar el

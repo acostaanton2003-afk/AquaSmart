@@ -8,6 +8,7 @@ from threading import RLock
 from uuid import uuid4
 from app.anomaly_rules import AnomalyRules, RuleSettings
 from app.demo_seed import load_demo_seed
+from app.incident_reports import IncidentReports
 
 INTERVAL_SECONDS = 2
 MAX_READINGS_PER_SENSOR = 120
@@ -19,6 +20,7 @@ class Simulation:
         self.settings = rules or RuleSettings()
         self._clock = clock or (lambda: datetime.now(timezone.utc))
         self._lock = RLock()
+        self.reports = IncidentReports()
         self.reset()
 
     def reset(self):
@@ -126,6 +128,7 @@ class Simulation:
     def snapshot(self):
         with self._lock:
             data = deepcopy(self._data)
+            self.reports.apply(data)
             measured = {reading["sensor_id"] for reading in data["sensor_readings"] if reading.get("origin") == "simulation"}
             for sensor in data["sensors"]:
                 sensor["telemetry_status"] = "historical" if not self._started else (

@@ -4,6 +4,7 @@ import { Dashboard } from './components/Dashboard'
 import { Icon, type IconName } from './components/Icon'
 import { SimulationPanel } from './components/SimulationPanel'
 import { MapPanel } from './components/MapPanel'
+import { IncidentPanel, type ReportContext } from './components/IncidentPanel'
 
 const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'overview', label: 'Visión general', icon: 'overview' },
@@ -13,6 +14,7 @@ const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'sensors', label: 'Sensores', icon: 'sensor' },
   { id: 'alerts', label: 'Alertas', icon: 'alert' },
   { id: 'incidents', label: 'Incidentes', icon: 'incident' },
+  { id: 'reports', label: 'Crear reporte', icon: 'incident' },
 ]
 
 export default function App() {
@@ -22,6 +24,9 @@ export default function App() {
   const [attempt, setAttempt] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [active, setActive] = useState('overview')
+  const [reportContext, setReportContext] = useState<ReportContext>({})
+  const [selectedIncident, setSelectedIncident] = useState('')
+  function openReports() { window.location.hash = 'reports'; setActive('reports') }
   useEffect(() => {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 8000)
@@ -55,7 +60,7 @@ export default function App() {
       <p className="nav-caption">ESPACIO DE TRABAJO</p>
       <nav aria-label="Navegación principal">{navigation.map(item => <a key={item.id} href={`#${item.id}`}
         className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined}
-        onClick={() => { setActive(item.id); setMenuOpen(false) }}><Icon name={item.icon} />{item.label}
+        onClick={() => { setActive(item.id); setMenuOpen(false); if (item.id === 'reports') setReportContext({}) }}><Icon name={item.icon} />{item.label}
         {active === item.id && <span className="nav-active-dot" />}</a>)}</nav>
       <div className="sidebar-bottom"><span className="local-dot" /> ENTORNO LOCAL
         <p>Un proyecto para cuidar<br />cada gota.</p><small>CEUTEC · Honduras<br />Prototipo académico</small></div>
@@ -77,7 +82,13 @@ export default function App() {
         {loading && !data && <div role="status" className="loading-state"><div className="skeleton-row">{[0, 1, 2, 3].map(index => <div key={index} />)}</div>
           <p>Cargando datos de AquaSmart…</p></div>}
         {data && <><SimulationPanel refreshKey={attempt} onChange={() => setAttempt(value => value + 1)} />
-          <Dashboard data={data} refreshKey={attempt} /><MapPanel refreshKey={attempt} /></>}
+          <div className="demo-shortcuts"><a href="#simulation">1. Simular escenario</a><a href="#map">2. Localizar problema</a><a href="#reports" onClick={() => setReportContext({})}>3. Crear reporte</a></div>
+          <Dashboard data={data} refreshKey={attempt} onIncidentSelect={id => { setSelectedIncident(id); openReports() }} onReportAlert={alert => {
+            const sensor = data.sensors.find(item => item.id === alert.sensor_id)
+            const tank = data.tanks.find(item => item.id === sensor?.tank_id)
+            if (tank) { setReportContext({ alert_id: alert.id, tank_id: tank.id, sector_id: tank.sector_id, latitude: tank.latitude, longitude: tank.longitude }); openReports() }
+          }} /><MapPanel refreshKey={attempt} onReportLocation={point => { setReportContext({ latitude: point.latitude, longitude: point.longitude }); openReports() }} />
+          <IncidentPanel data={data} context={reportContext} selectedId={selectedIncident} refreshKey={attempt} onSelect={setSelectedIncident} onChange={() => setAttempt(value => value + 1)} /></>}
         <footer className="page-footer"><span>AquaSmart · Tecnología para un recurso esencial.</span><span>
           {data?.summary.latest_measured_at ? `Última lectura: ${new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'America/Tegucigalpa' }).format(new Date(data.summary.latest_measured_at))} · Honduras` : 'Sin fecha de lectura disponible'}
         </span></footer>

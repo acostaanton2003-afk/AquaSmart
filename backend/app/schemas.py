@@ -54,7 +54,21 @@ class Incident(Location):
     status: Literal["open", "in_progress", "resolved"]
     created_at: AwareDatetime
     updated_at: AwareDatetime
-    source: Literal["demo_seed"]
+    source: Literal["demo_seed", "local_report"]
+    title: str | None = None
+    category: str | None = None
+    has_photo: bool = False
+    related_alert_id: UUID | None = None
+    alert_context: str | None = None
+
+
+class IncidentEvent(BaseModel):
+    status: Literal["open", "in_progress", "resolved"]
+    created_at: AwareDatetime
+
+
+class IncidentDetail(Incident):
+    history: list[IncidentEvent]
 
 
 class Alert(BaseModel):

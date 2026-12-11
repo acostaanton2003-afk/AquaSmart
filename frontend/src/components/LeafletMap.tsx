@@ -5,8 +5,8 @@ import type { MapPoint } from '../api/monitoring'
 
 const markerLabels = { residential: 'R', sector: 'S', tank: 'T', sensor: '●', incident: '!' }
 
-export function LeafletMap({ points, selectedKey, onSelect }: {
-  points: MapPoint[]; selectedKey: string; onSelect: (key: string) => void
+export function LeafletMap({ points, selectedKey, onSelect, onPick }: {
+  points: MapPoint[]; selectedKey: string; onSelect: (key: string) => void; onPick?: (latitude: number, longitude: number) => void
 }) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -16,6 +16,8 @@ export function LeafletMap({ points, selectedKey, onSelect }: {
   const fitted = useRef(false)
   const select = useRef(onSelect)
   select.current = onSelect
+  const pick = useRef(onPick)
+  pick.current = onPick
   const [tileError, setTileError] = useState(false)
   const [mapError, setMapError] = useState(false)
   useEffect(() => {
@@ -23,6 +25,7 @@ export function LeafletMap({ points, selectedKey, onSelect }: {
     fitted.current = false
     try {
       map.current = L.map(container.current, { scrollWheelZoom: false, maxZoom: 19 }).setView([15.502, -88.032], 16)
+      map.current.on('click', event => pick.current?.(event.latlng.lat, event.latlng.lng))
       layer.current = L.layerGroup().addTo(map.current)
       if (import.meta.env.VITE_MAP_TILES_ENABLED !== 'false') {
         tiles.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
