@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 06.1, pulido visual de reportes con fotos, dashboard local, mapa Leaflet y simulación IoT dinámica.
+Estado vigente: fase 07, lanzador e instalación Windows sobre reportes con fotos, dashboard local, mapa Leaflet y simulación IoT dinámica.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -238,3 +238,50 @@ tablet; menú móvil con apertura y Escape correctos, sin excepciones de JavaScr
 La cartografía externa se bloqueó durante esa revisión para comprobar el fallback.
 No hay prueba en teléfono físico ni de cámara. Procedimiento y límites en
 [12_incident_demo.md](12_incident_demo.md#pulido-visual-061). No se añadieron dependencias.
+
+## Fase 07: instalación y ejecución portable
+
+- `Iniciar-AquaSmart.bat`: entrada de doble clic; busca Python 3.13 mediante `py` o
+  `python`, usa la carpeta del archivo y deja mensajes en español sin cambiar políticas.
+- `Instalar-AquaSmart.bat`: delega al mismo punto de entrada con la acción install.
+- `backend/tools/demo_launcher.py`: solo biblioteca estándar. Separa comprobaciones,
+  instalación, bloqueo Windows por carpeta, sesión de procesos y consola de supervisión.
+  No forma parte de la API ni se importa desde la aplicación.
+- `backend/tests/test_demo_launcher.py`: versiones y dependencias, puertos, bloqueo,
+  instalación sin sobrescribir configuración, precisión de argumentos, propiedad de
+  procesos, limpieza de arranque fallido, Ctrl+C y errores saneados.
+- `.aquasmart/`: bloqueo y salida local de servicios; ignorada por Git. No almacena datos
+  de negocio, credenciales ni identificadores de proceso para terminación posterior.
+
+Flujo: .bat → Python 3.13 → bloqueo → comprobar Node/npm y entorno → puertos libres →
+Popen de Python/Uvicorn y Node/Vite → disponibilidad HTTP con fuente local → navegador
+y consola. Ambos comandos usan rutas calculadas y listas de argumentos, sin shell para
+servicios. Se fija loopback, modo local, API pública local y un worker; no hay reload.
+
+Instalación independiente: crear .venv si falta → pip con versiones fijadas → npm ci →
+compilar con API local configurada en el entorno del proceso → verificar dependencias.
+No modifica .env existentes, semillas, migraciones, interfaz o contratos. No usa Supabase.
+Una sesión activa bloquea la reinstalación y otro arranque. No se añadió dependencia.
+
+La parada usa únicamente handles Popen propios; no busca PIDs por puerto, no adopta
+servicios previos y no usa taskkill global. El cierre es explícito con DETENER y advertencia
+de pérdida de reportes/fotos. Un servicio que falla no reinicia ni termina al otro.
+Si se usa recuperación manual de frontend, se gestiona desde su terminal independiente.
+
+Instalación para compañeros, consola, diagnóstico y recuperación en
+[13_demo_launcher.md](13_demo_launcher.md). Conservar también la alternativa manual del README.
+
+Verificaciones 07: 247 pruebas backend aprobadas, incluidas 20 nuevas del lanzador;
+24 unitarias frontend y tres integraciones reales aprobadas. Instalador ejecutado tanto
+reutilizando el entorno actual como desde cero en una copia temporal con espacios, sin
+copiar .venv, node_modules o .env; compilación correcta. Los .bat arrancaron los dos
+servicios, abrieron el navegador y permitieron DETENER y liberar puertos. Se comprobaron
+rechazo de lanzador/instalador duplicados y puerto ocupado por otra copia, conservando
+su servicio y un reporte sintético. Tras ajustar la configuración del build se repitieron
+las 20 pruebas focalizadas. Los comandos manuales y las dependencias fijadas no cambian.
+
+Una ejecución sin entrada interactiva cerró la sesión y causó rechazo de conexión en las
+integraciones; estas se repitieron con consola visible y pasaron. Es comportamiento de
+limpieza al recibir EOF, no un modo de arranque en segundo plano soportado. Quedan sin
+prueba en otra computadora física, políticas corporativas, antivirus y desconexión real
+de internet. Mensajes por versiones/dependencias ausentes se verificaron con dobles.
