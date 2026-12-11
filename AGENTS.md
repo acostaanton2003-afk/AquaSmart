@@ -8,15 +8,27 @@ Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de ge
 - Aplicar Clean Code y SOLID proporcionalmente; monolito modular, funciones pequeñas, nombres descriptivos, responsabilidades separadas y sin duplicación ni abstracciones innecesarias.
 - Código y nombres técnicos en inglés; documentación y explicaciones en español.
 - Documentar decisiones arquitectónicas y pruebas relevantes. No inventar resultados, métricas ni capacidades.
+- Mantener actualizada documentation/07_codebase_guide.md al finalizar cada fase, incluida su estructura, responsabilidades, flujo, configuración, pruebas y funcionalidades implementadas o pendientes. Evitar duplicar instrucciones: enlazar la documentación existente.
 - Mantener compatibilidad con Windows 11. No crear carpetas vacías ni dependencias sin necesidad.
 - Diferenciar funcionalidades reales, simuladas y pendientes. Infraestructura y sensores inicialmente simulados. No hay integración oficial con Aguas de San Pedro; toda referencia debe identificarse como simulación.
 - Revisar Git y archivos existentes antes de editar; preservar trabajo ajeno.
 - No ejecutar git commit, git push, git reset, git clean ni operaciones destructivas sin autorización.
-- Proponer al cerrar cada fase un Summary y una Description exactos usando Conventional Commits.
+- Aplicar la política permanente de commits al cerrar cada etapa.
 - Informar archivos cambiados, decisiones, riesgos, verificaciones y estado final de Git.
+
+## Política permanente de commits
+- Revisar el estado de Git antes y después de cada etapa. Si aparecen cambios pendientes inesperados, informar antes de modificarlos y preservar el trabajo existente.
+- Indicar cuándo es conveniente realizar un commit y no acumular varias fases de desarrollo sin registrar sus avances.
+- Recomendar commits pequeños, coherentes y funcionalmente verificables.
+- Utilizar Conventional Commits, con Summary en inglés y Description en español.
+- Proporcionar siempre el texto exacto de ambos campos y explicar qué cambios se incluirán en cada commit.
+- Verificar que no existan archivos sensibles entre los cambios propuestos antes de recomendar un commit; no revelar valores secretos.
+- No ejecutar commits ni pushes automáticamente. El usuario los realizará manualmente mediante GitHub Desktop.
+- Esperar autorización antes de avanzar a la siguiente fase.
+
 
 ## Seguridad
 Repositorio público: nunca guardar o imprimir credenciales, tokens, contraseñas o claves privadas. No versionar .env reales. .env.example solo contiene referencias necesarias. Nunca exponer service_role ni secretos en frontend; cualquier variable VITE_ es pública. Datos sintéticos únicamente en demostraciones. Proteger fotos y ubicaciones reales, validar entradas y aplicar permisos mínimos. Informar inmediatamente cualquier hallazgo sensible sin reproducir su valor. .gitignore no sustituye la revisión de seguridad.
 
 ## Estado y fases
-Fase 01 autorizada: entorno local, base FastAPI/React, salud, integración mínima y pruebas. No configurar servicios externos ni implementar negocio. Detenerse al completar esta fase; fase 02 requiere autorización. Las fases se describen en documentation/04_development_roadmap.md. La realidad aumentada es prioritaria y deberá funcionar realmente; evaluar alternativas gratuitas si AR.js falla. Mapas, reportes y fotografías también deberán funcionar realmente en sus fases. Docker queda pospuesto, no descartado.
+Fases 00 y 01 consolidadas en el commit 6b1b33d (feat: initialize AquaSmart project foundation). Fase 01.1: organización, legibilidad y documentación, sin cambios funcionales ni servicios externos. Detenerse al completar esta etapa; fase 02 requiere autorización. Las fases se describen en documentation/04_development_roadmap.md. La realidad aumentada es prioritaria y deberá funcionar realmente; evaluar alternativas gratuitas si AR.js falla. Mapas, reportes y fotografías también deberán funcionar realmente en sus fases. Docker queda pospuesto, no descartado.

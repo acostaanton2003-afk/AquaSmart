@@ -18,8 +18,16 @@ export default function App() {
     let active = true
     setStatus('checking')
     checkHealth(controller.signal)
-      .then(() => { if (active) setStatus('connected') })
-      .catch(() => { if (active) setStatus('unavailable') })
+      .then(() => {
+        if (active) {
+          setStatus('connected')
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setStatus('unavailable')
+        }
+      })
       .finally(() => window.clearTimeout(timeout))
     return () => {
       active = false
@@ -30,18 +38,38 @@ export default function App() {
 
   return (
     <main className="shell">
-      <header><span className="brand-mark" aria-hidden="true">≈</span><span>AquaSmart</span></header>
+      <header>
+        <span className="brand-mark" aria-hidden="true">≈</span>
+        <span>AquaSmart</span>
+      </header>
       <section className="intro" aria-labelledby="title">
         <p className="eyebrow">TECNOLOGÍAS EMERGENTES · CEUTEC HONDURAS</p>
         <h1 id="title">El agua nos conecta.</h1>
-        <p className="description">AquaSmart es un prototipo académico de gestión inteligente del recurso hídrico para una residencial ficticia en San Pedro Sula.</p>
-        <p className="notice">Infraestructura y sensores simulados. Sin integración oficial con Aguas de San Pedro.</p>
+        <p className="description">
+          AquaSmart es un prototipo académico de gestión inteligente del recurso
+          hídrico para una residencial ficticia en San Pedro Sula.
+        </p>
+        <p className="notice">
+          Infraestructura y sensores simulados. Sin integración oficial con Aguas
+          de San Pedro.
+        </p>
         <div className="connection">
-          <p role="status" className={status}><span aria-hidden="true" className="dot" />{messages[status]}</p>
-          <button onClick={() => setAttempt(value => value + 1)} disabled={status === 'checking'}>Comprobar conexión</button>
+          <p role="status" className={status}>
+            <span aria-hidden="true" className="dot" />
+            {messages[status]}
+          </p>
+          <button
+            onClick={() => setAttempt(value => value + 1)}
+            disabled={status === 'checking'}
+          >
+            Comprobar conexión
+          </button>
         </div>
       </section>
-      <footer>Fase 01 · Entorno y estructura base. Dashboard, mapa, reportes y realidad aumentada pendientes.</footer>
+      <footer>
+        Fase 01 · Entorno y estructura base. Dashboard, mapa, reportes y realidad
+        aumentada pendientes.
+      </footer>
     </main>
   )
 }

@@ -1,0 +1,97 @@
+# Guía de comprensión del código de AquaSmart
+
+Esta guía describe el código existente al cierre de la fase 01.1. Para instalación, versiones y comandos completos, consultar [README](../README.md). Para decisiones futuras, consultar [arquitectura](03_architecture.md); para resultados de ejecución, [registro de verificaciones](06_local_development.md). Mantener esta guía actualizada al finalizar cada fase.
+
+## Estructura actual y responsabilidades
+
+| Ubicación | Responsabilidad |
+| --- | --- |
+| AGENTS.md | Reglas permanentes, seguridad, fases y política de commits. |
+| README.md | Introducción, instalación, ejecución, pruebas y acceso a la documentación. |
+| .gitignore | Excluye secretos locales, entornos, dependencias, cachés y resultados de build. |
+| .env.example | Plantilla pública de VITE_API_BASE_URL; se copia a frontend/.env.local sin sobrescribir configuración existente. |
+| documentation/01_project_scope.md | Alcance académico, MVP y riesgos. |
+| documentation/02_requirements.md | Requisitos de negocio y aceptación, todavía pendientes de implementación. |
+| documentation/03_architecture.md | Arquitectura y decisiones propuestas; distingue la base implementada del trabajo futuro. |
+| documentation/04_development_roadmap.md | Etapas, dependencias y autorización para avanzar. |
+| documentation/05_security_guidelines.md | Tratamiento de datos, secretos, entradas y acceso futuro. |
+| documentation/06_local_development.md | Herramientas, dependencias, resultados y registro de las fases 01 y 01.1. |
+| documentation/07_codebase_guide.md | Orientación para comprender y modificar la base de código actual. |
+| backend/app/__init__.py | Define el paquete Python app; no contiene lógica de negocio. |
+| backend/app/main.py | Crea FastAPI, limita CORS, define HealthResponse y atiende GET /health. |
+| backend/tests/test_health.py | Tres pruebas: respuesta de salud, origen local permitido y origen externo sin autorización CORS. |
+| backend/pytest.ini | Indica carpeta de pruebas y ruta de importación local. |
+| backend/requirements-dev.txt | Versiones fijadas de dependencias backend, incluidas las de pruebas. |
+| frontend/index.html | Documento HTML en español con el contenedor root y referencia a src/main.tsx. |
+| frontend/src/main.tsx | Punto de entrada React: importa estilos y monta App bajo StrictMode. |
+| frontend/src/App.tsx | Pantalla inicial, estado de conexión, consulta al montar y botón de reintento. |
+| frontend/src/api/health.ts | Cliente HTTP: construye la URL, consulta /health y valida respuesta HTTP y JSON. |
+| frontend/src/styles.css | Identidad visual, distribución, estados, foco y adaptación a pantallas pequeñas. |
+| frontend/src/App.test.tsx | Tres pruebas de UI con fetch simulado: conexión, fallo/reintento y respuesta inválida. |
+| frontend/src/App.integration.test.tsx | Una prueba de App con fetch real contra el backend; ejecución explícita mediante VITE_LIVE_TEST=true. |
+| frontend/package.json | Scripts, dependencias directas y rango de Node admitido. |
+| frontend/package-lock.json | Resolución exacta de dependencias para npm ci; debe versionarse. |
+| frontend/tsconfig.json | Comprobación TypeScript estricta para fuentes y configuración Vite. |
+| frontend/vite.config.ts | Plugin React y configuración Vitest con jsdom y limpieza de mocks. |
+
+Generados localmente y excluidos de Git: backend/.venv/, backend/.pytest_cache/, archivos __pycache__/, frontend/node_modules/, frontend/dist/ y frontend/.env.local. No existen todavía carpetas de base de datos, IoT, ML, RA ni despliegue: se incorporarán solo cuando haya trabajo real autorizado.
+
+## Puntos de entrada y flujo actual
+
+Uvicorn carga app.main:app desde backend/. El navegador carga index.html, después main.tsx y finalmente App. El cliente usa la URL pública VITE_API_BASE_URL leída por Vite; no hay credenciales.
+
+```mermaid
+flowchart LR
+    HTML["index.html"] --> ENTRY["main.tsx"]
+    ENTRY --> UI["App.tsx: estado de conexión"]
+    UI --> CLIENT["api/health.ts: fetch"]
+    ENV["VITE_API_BASE_URL"] --> CLIENT
+    CLIENT -->|"GET /health"| API["FastAPI: app/main.py"]
+    API -->|"HTTP 200 · status: ok"| CLIENT
+    CLIENT -->|"Éxito o error"| UI
+```
+
+1. App inicia en checking y ejecuta checkHealth con AbortSignal.
+2. El cliente consulta la URL base más /health. FastAPI responde JSON con status igual a ok mediante HealthResponse.
+3. El cliente rechaza errores HTTP, JSON inválido o un estado distinto de ok. App muestra connected o unavailable; el texto visible está en español.
+4. Tras cinco segundos se aborta la solicitud. Al desmontar o reintentar, el efecto cancela la consulta anterior y evita actualizar un componente inactivo.
+5. El botón incrementa attempt, lo que repite el efecto. No existe sondeo automático: si el backend se detiene después de conectar, se detecta al volver a comprobar o recargar.
+
+CORS permite GET desde http://127.0.0.1:5173 y http://localhost:5173, sin credenciales. CORS regula el acceso de navegadores; no es autenticación. /health solo comprueba el proceso API, sin consultar base de datos ni servicios externos.
+
+## Conceptos aplicados
+
+- Separación de responsabilidades: presentación en App, HTTP en api/health.ts y estilos en CSS; backend independiente dentro de una única aplicación.
+- React funcional: useState mantiene estado; useEffect coordina la solicitud y su limpieza. StrictMode puede repetir el efecto en desarrollo para detectar problemas de limpieza.
+- TypeScript: unión de estados y validación del JSON recibido como unknown. El tipado no reemplaza validar datos externos.
+- FastAPI y Pydantic: ruta HTTP y contrato de respuesta tipado. ASGI es la interfaz usada por Uvicorn para servir la aplicación.
+- Programación asíncrona: fetch y promesas; AbortController cancela solicitudes pendientes.
+- Pruebas por responsabilidad: TestClient para API, mocks para UI aislada y una consulta real para integración. jsdom representa el DOM, pero no sustituye un navegador real ni comprueba visualmente CSS o CORS.
+- Clean Code y SOLID proporcionales: funciones pequeñas y responsabilidades claras, sin capas ni interfaces adicionales que esta base aún no necesita.
+
+## Cómo ejecutar, comprender y modificar
+
+Seguir primero la instalación y los dos comandos de inicio del [README](../README.md). Abrir http://127.0.0.1:5173 y consultar http://127.0.0.1:8000/health.
+
+Para leer el código, recorrer index.html → main.tsx → App.tsx → api/health.ts → backend/app/main.py; después revisar las pruebas correspondientes. La configuración de la API vive en el backend; VITE_API_BASE_URL vive en frontend/.env.local y requiere reiniciar Vite si cambia. VITE_LIVE_TEST es una opción de pruebas, no una funcionalidad del producto.
+
+Antes de editar, revisar Git y AGENTS.md. Cambiar textos/estructura en App, presentación en CSS, consulta HTTP en api/health.ts o contrato de salud en main.py. Si cambia un contrato, actualizar cliente y pruebas juntos. Ejecutar pruebas y build siguiendo README y registrar resultados reales. No agregar módulos de negocio ni iniciar fase 02 sin autorización. Actualizar esta guía al cerrar cada fase y proponer el commit manual correspondiente.
+
+## Revisión visual manual en navegador
+
+Esta es una comprobación manual pendiente; no se presenta como ejecutada automáticamente.
+
+1. Iniciar backend y frontend en dos terminales con los comandos del README. Abrir http://127.0.0.1:5173 en Chrome, Edge o Firefox.
+2. Confirmar nombre AquaSmart, descripción, colores azul oscuro/celeste/blanco y aviso de infraestructura simulada. Verificar que el estado termina en Backend conectado.
+3. Abrir herramientas de desarrollador (F12), pestaña Network/Red, y pulsar Comprobar conexión. Revisar GET http://127.0.0.1:8000/health, HTTP 200 y JSON con status: ok. Confirmar ausencia de errores de aplicación o CORS en Console/Consola.
+4. Detener únicamente el backend con Ctrl+C en su terminal y pulsar Comprobar conexión. Debe aparecer Backend no disponible; el botón vuelve a habilitarse. El navegador puede registrar el error de red esperado.
+5. Reiniciar el backend y volver a pulsar el botón. Debe recuperarse Backend conectado sin recargar la aplicación.
+6. Usar Tab hasta el botón: confirmar foco visible y activación con Enter o espacio. Comprobar que el estado se entiende por texto, además del color.
+7. En el modo adaptable de las herramientas del navegador, probar 360 px y luego escritorio: texto legible, sin desplazamiento horizontal y botón accesible. Esto no equivale a validación en un teléfono físico.
+8. Registrar navegador, tamaño de pantalla y resultado observado; no marcar esta revisión como aprobada hasta realizarla. Al terminar, detener los servidores propios con Ctrl+C.
+
+## Implementado y pendiente
+
+Implementado: pantalla inicial adaptable, consulta/reintento de salud, API local con CORS restringido, pruebas y build reproducible.
+
+Pendiente: dashboard, series temporales, mapa real, reportes y fotografías funcionales, seguimiento, simulación IoT, alertas por reglas explicables, autenticación, persistencia, RA funcional prioritaria y despliegue. Infraestructura y sensores serán simulados. No existe modelo ML entrenado ni integración oficial con Aguas de San Pedro.

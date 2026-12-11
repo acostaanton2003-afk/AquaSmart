@@ -10,7 +10,7 @@ Pendientes: dashboard, mapa interactivo, reportes y fotografías funcionales, se
 ## Herramientas verificadas en Windows
 Python 3.13.7, Node.js 24.13.0 y Git 2.53.0.windows.1. npm informó 11.6.2 en el entorno restringido y 11.10.0 al instalar fuera de él. No se actualizaron herramientas globales ni PATH. Las versiones exactas de paquetes están en frontend/package.json, frontend/package-lock.json y backend/requirements-dev.txt.
 
-Python ya existía en C:\Users\acost\AppData\Local\Programs\Python\Python313\python.exe, aunque no estaba en PATH. Los comandos siguientes se ejecutan desde la raíz del repositorio en PowerShell; en otra computadora sustituir la ruta por su Python 3.13 instalado.
+Python ya existía en %LOCALAPPDATA%\Programs\Python\Python313\python.exe, aunque no estaba en PATH. Los comandos siguientes se ejecutan desde la raíz del repositorio en PowerShell; en otra computadora sustituir la ruta por su Python 3.13 instalado.
 
 ## Instalación reproducible
 ```powershell
@@ -19,7 +19,9 @@ Python ya existía en C:\Users\acost\AppData\Local\Programs\Python\Python313\pyt
 Set-Location frontend
 npm.cmd ci
 Set-Location ..
-Copy-Item .env.example frontend/.env.local
+if (-not (Test-Path frontend/.env.local)) {
+  Copy-Item .env.example frontend/.env.local
+}
 ```
 
 Copiar la plantilla solo si frontend/.env.local no existe; preservar configuración local propia. El archivo generado se excluye de Git. VITE_API_BASE_URL es público y solo configura la URL del backend. Reiniciar Vite tras modificarlo. No se requiere activar .venv ni cambiar la política de ejecución de PowerShell.
@@ -65,7 +67,7 @@ Remove-Item Env:VITE_LIVE_TEST
 ```
 Sin esa variable, la prueba de integración se omite y las tres pruebas unitarias no requieren servidor. No confundir las pruebas con fetch simulado con la integración real.
 
-Verificación realizada: backend 3 pruebas aprobadas; frontend 4 aprobadas con integración real; build correcto; pip check correcto; npm audit durante instalación sin vulnerabilidades reportadas. No hubo inspección visual: el runtime del navegador integrado falló al iniciar. Starlette advierte sobre el cliente HTTPX de pruebas; jsdom 26.1.0 evita incompatibilidad con Node instalado, aunque una dependencia transitiva avisa de obsolescencia. No bloquean estas verificaciones.
+Verificación de fase 01: backend 3 pruebas aprobadas; frontend 4 aprobadas con integración real; build correcto; pip check correcto; npm audit durante instalación sin vulnerabilidades reportadas. No hubo inspección visual: el runtime del navegador integrado falló al iniciar. Starlette advierte sobre el cliente HTTPX de pruebas; jsdom 26.1.0 evita incompatibilidad con Node instalado, aunque una dependencia transitiva avisa de obsolescencia. No bloquean estas verificaciones.
 
 ## Documentación
 - [Alcance](documentation/01_project_scope.md)
@@ -74,6 +76,15 @@ Verificación realizada: backend 3 pruebas aprobadas; frontend 4 aprobadas con i
 - [Hoja de ruta](documentation/04_development_roadmap.md)
 - [Seguridad](documentation/05_security_guidelines.md)
 - [Entorno y verificación de fase 01](documentation/06_local_development.md)
+- [Guía de comprensión del código y revisión visual manual](documentation/07_codebase_guide.md)
 - [Reglas permanentes](AGENTS.md)
 
-No se configuró Supabase ni se instalaron mapas, gráficas, RA, ML o Docker. Fase 02 pendiente de autorización. No se ejecutaron commits ni pushes; la fase 00 todavía no estaba registrada en un commit al comenzar esta fase.
+No se configuró Supabase ni se instalaron mapas, gráficas, RA, ML o Docker. Fase 02 pendiente de autorización. Las fases 00 y 01 están consolidadas en el commit 6b1b33d (feat: initialize AquaSmart project foundation), realizado por el usuario. La fase 01.1 organiza el código y actualiza documentación sin agregar funcionalidades.
+
+## Trabajo con Git
+Antes y después de cada etapa, revisar el estado de Git. Al cerrar una etapa verificada, registrar sus cambios antes de acumular otra fase. El usuario realiza los commits manualmente en GitHub Desktop; el agente no ejecuta commits ni pushes automáticamente.
+
+Cada recomendación incluye el alcance, un Summary exacto en inglés con Conventional Commits y una Description exacta en español, tras revisar archivos sensibles. Ver la política completa en AGENTS.md.
+
+## Fase 01.1
+Organización y legibilidad del frontend, actualización del estado de Git y política permanente de commits. Sin cambios de comportamiento ni dependencias nuevas. El informe y las verificaciones se registran en [Entorno local](documentation/06_local_development.md).
