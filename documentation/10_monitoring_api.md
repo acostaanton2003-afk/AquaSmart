@@ -169,8 +169,10 @@ El marcador es una guarda administrativa, no una certificación criptográfica.
 El certificado y la comparación del hostname proporcionan la verificación TLS.
 
 Exige NOLOGIN, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOINHERIT, NOREPLICATION,
-NOBYPASSRLS, límite cinco, configuración restrictiva exacta y cero membresías
-tanto concedidas al rol como del rol a terceros. Repite la guarda antes y después del cambio.
+NOBYPASSRLS, límite cinco, configuración restrictiva exacta y ninguna membresía concedida
+al lector. Rechaza también concesiones del lector a terceros, salvo la administración de
+postgres con ADMIN=true, INHERIT=false y SET=false que PostgreSQL 17 puede crear automáticamente.
+Repite la guarda antes y después del cambio.
 No sustituye la auditoría de grants/RLS ya realizada ni elimina TEMP.
 
 ### Contraseña y registros
@@ -328,3 +330,29 @@ identificación del ajuste/campo fallido, diagnóstico sin mutaciones, lectura c
 retroceso, cancelación, rechazo de controles y vaciado simulado de entrada pendiente.
 No se repitieron la suite completa del backend, frontend ni comprobaciones remotas porque
 no cambiaron sus componentes. No se probó manualmente una contraseña real o el pegado físico.
+
+### Ajuste de la guarda del rol
+
+El usuario confirmó conexión autenticada con TLS y fallo posterior en la etapa rol,
+con los ocho atributos escalares previstos. El orden de ROLE_QUERY y los siete false
+seguidos del límite 5 eran correctos. Psycopg devuelve bool/int y rolconfig como arreglo
+de cadenas. El orden de rolconfig ya se ignoraba mediante set y los cinco valores esperados
+coinciden con 004. Se conserva la comparación literal; no se atribuye un fallo de unidades
+sin conocer los valores completos.
+
+Discrepancia comprobada: 004 verifica pg_auth_members.member=lector, mientras la herramienta
+contaba también roleid=lector sin excepciones. PostgreSQL 17 puede conceder automáticamente
+ADMIN del rol creado a su creador no superusuario, con INHERIT=false y SET=false.
+La guarda ahora permite exclusivamente esa concesión a postgres, sin aceptar otras
+membresías inesperadas. La presencia de esa fila en el proyecto sigue pendiente de confirmación;
+no se presenta como causa remota demostrada.
+[Referencia PostgreSQL 17](https://www.postgresql.org/docs/17/role-attributes.html).
+
+El diagnóstico informa atributo, esperado y observado saneados. Identifica configuraciones
+ausentes/distintas y membresías inesperadas sin imprimir valores arbitrarios de rolconfig
+ni nombres de parámetros adicionales. Rechaza tipos inesperados, duplicados y entradas extra.
+No modifica permisos, datos, LOGIN ni el SQL original.
+
+Verificación de este ajuste: 133 pruebas específicas aprobadas, sin conexiones remotas.
+No se repitieron suites ajenas a la herramienta. Continuar con --diagnose y revisar el
+atributo concreto antes de intentar el cambio de contraseña.

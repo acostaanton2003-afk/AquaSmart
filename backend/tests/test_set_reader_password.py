@@ -487,6 +487,84 @@ def test_console_feedback_flushes_immediately(monkeypatch):
     assert flushes == [True]
 
 
+@pytest.mark.parametrize("index,name", [
+    (0, "rolcanlogin"), (1, "rolsuper"), (2, "rolcreatedb"),
+    (3, "rolcreaterole"), (4, "rolinherit"), (5, "rolreplication"),
+    (6, "rolbypassrls"), (7, "rolconnlimit"), (9, "unexpected_memberships"),
+])
+def test_role_diagnostic_identifies_mismatching_attribute(connection, index, name):
+    connection.role[index] = True if index < 7 else 1
+    with pytest.raises(setup.RoleMismatch) as failure:
+        setup.validate_role(connection)
+    assert failure.value.field == name
+
+
+def test_role_query_preserves_grant_direction_and_limits_admin_exception():
+    # PostgreSQL 17 automatically grants ADMIN to a non-superuser creator.
+    assert "m.member = r.oid" in setup.ROLE_QUERY
+    assert "m.roleid = r.oid AND NOT" in setup.ROLE_QUERY
+    assert "rolname = 'postgres'" in setup.ROLE_QUERY
+    assert "m.admin_option AND NOT m.inherit_option AND NOT m.set_option" in setup.ROLE_QUERY
+
+
+def test_role_config_order_is_irrelevant(connection):
+    connection.role[8] = list(reversed(sorted(setup.EXPECTED_ROLE_SETTINGS)))
+    setup.validate_role(connection)
+
+
+@pytest.mark.parametrize("entry,expected_field", [
+    ("statement_timeout=5000", "rolconfig.statement_timeout"),
+    ("idle_in_transaction_session_timeout=0", "rolconfig.idle_in_transaction_session_timeout"),
+    ("search_path=" + FAKE_PASSWORD, "rolconfig.search_path"),
+])
+def test_config_mismatch_diagnostic_is_specific_and_sanitized(connection, entry, expected_field, capsys):
+    name = entry.split("=", 1)[0]
+    connection.role[8] = [item for item in connection.role[8] if not item.startswith(name + "=")]
+    connection.role[8].append(entry)
+    with pytest.raises(setup.RoleMismatch) as failure:
+        setup.validate_role(connection)
+    setup.print_diagnostic(failure.value)
+    output = capsys.readouterr().out
+    assert expected_field in output
+    assert FAKE_PASSWORD not in output
+
+
+def test_missing_config_diagnostic(connection):
+    connection.role[8].remove("search_path=pg_catalog")
+    with pytest.raises(setup.RoleMismatch) as failure:
+        setup.validate_role(connection)
+    assert failure.value.field == "rolconfig.search_path"
+    assert failure.value.observed == "ausente"
+
+
+@pytest.mark.parametrize("entries", [None, "search_path=pg_catalog", [b"search_path=pg_catalog"]])
+def test_unexpected_config_types_fail_closed(entries):
+    with pytest.raises(setup.RoleMismatch):
+        setup.validate_role_settings(entries)
+
+
+def test_extra_config_never_prints_unknown_names_or_values(connection, capsys):
+    connection.role[8].append(FAKE_PASSWORD + "=" + FAKE_PASSWORD)
+    with pytest.raises(setup.RoleMismatch) as failure:
+        setup.validate_role(connection)
+    setup.print_diagnostic(failure.value)
+    output = capsys.readouterr().out
+    assert "rolconfig.additional_settings" in output
+    assert FAKE_PASSWORD not in output
+
+
+def test_duplicate_config_rejected(connection):
+    connection.role[8].append(connection.role[8][0])
+    with pytest.raises(setup.RoleMismatch):
+        setup.validate_role(connection)
+
+
+def test_boolean_is_not_silently_accepted_as_integer(connection):
+    connection.role[9] = False
+    with pytest.raises(setup.RoleMismatch):
+        setup.validate_role(connection)
+
+
 def test_masked_windows_dispatch_and_pending_paste_draining(monkeypatch):
     # Simulate a buffered second line, which must not reach the shell.
     pending = list("second-line")

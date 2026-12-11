@@ -64,7 +64,12 @@ MARKER_QUERY = """SELECT obj_description(n.oid, 'pg_namespace')::jsonb,
 pg_get_userbyid(n.nspowner) FROM pg_namespace n WHERE n.nspname = 'aquasmart'"""
 ROLE_QUERY = """SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole,
 rolinherit, rolreplication, rolbypassrls, rolconnlimit, rolconfig,
-(SELECT count(*) FROM pg_auth_members WHERE member = r.oid OR roleid = r.oid)
+(SELECT count(*) FROM pg_auth_members m
+ WHERE m.member = r.oid
+ OR (m.roleid = r.oid AND NOT (
+     m.member = (SELECT oid FROM pg_roles WHERE rolname = 'postgres')
+     AND m.admin_option AND NOT m.inherit_option AND NOT m.set_option
+ )))
 FROM pg_roles r WHERE rolname = %s"""
 READ_SETTING = "SELECT current_setting(%s, true)"
 SET_SETTING = "SELECT set_config(%s, %s, true)"
@@ -76,6 +81,27 @@ FAILURE_MESSAGE = (
 
 class SetupBlocked(Exception):
     """Safe internal guard; never attach secret values."""
+
+
+class RoleMismatch(SetupBlocked):
+    """Store only an attribute name and already-sanitized diagnostic values."""
+
+    def __init__(self, field, expected, observed):
+        self.field = field
+        self.expected = expected
+        self.observed = observed
+        super().__init__()
+
+
+def safe_role_value(value):
+    if type(value) in (bool, int) or value is None:
+        return str(value)
+    if isinstance(value, str) and (
+        value in ("on", "off", "pg_catalog")
+        or re.fullmatch(r"[0-9]+(?:ms|s|min|h)?", value)
+    ):
+        return value
+    return "valor omitido (tipo o contenido inesperado)"
 
 
 SHOW_ASTERISKS = False
@@ -152,6 +178,9 @@ def print_diagnostic(error):
         print("Ajuste:", PROGRESS["setting"])
     if PROGRESS["stage"] == "marcador" and PROGRESS["setting"] in EXPECTED_MARKER:
         print("Campo:", PROGRESS["setting"])
+    if isinstance(error, RoleMismatch):
+        print("Atributo:", error.field)
+        print("Esperado:", error.expected, "| Observado:", error.observed)
     state = getattr(error, "sqlstate", None)
     if isinstance(state, str) and re.fullmatch(r"[0-9A-Z]{5}", state):
         print("SQLSTATE:", state)
@@ -194,13 +223,43 @@ def validate_destination(host, certificate):
 def validate_role(connection):
     set_stage("rol")
     row = connection.execute(ROLE_QUERY, (READER_ROLE,)).fetchone()
-    if (
-        row is None
-        or tuple(row[:8]) != (False, False, False, False, False, False, False, 5)
-        or set(row[8] or ()) != EXPECTED_ROLE_SETTINGS
-        or row[9] != 0
-    ):
-        raise SetupBlocked()
+    if row is None:
+        raise RoleMismatch("rol", "existente", "ausente")
+    attributes = (
+        ("rolcanlogin", False), ("rolsuper", False), ("rolcreatedb", False),
+        ("rolcreaterole", False), ("rolinherit", False), ("rolreplication", False),
+        ("rolbypassrls", False), ("rolconnlimit", 5),
+    )
+    for index, (name, expected) in enumerate(attributes):
+        observed = row[index]
+        if type(observed) is not type(expected) or observed != expected:
+            raise RoleMismatch(name, str(expected), safe_role_value(observed))
+    if type(row[9]) is not int or row[9] != 0:
+        raise RoleMismatch("unexpected_memberships", "0", safe_role_value(row[9]))
+    validate_role_settings(row[8])
+
+
+def validate_role_settings(entries):
+    """Ignore array order only; retain exact values and reject extra settings."""
+    if not isinstance(entries, (list, tuple)):
+        raise RoleMismatch("rolconfig", "arreglo de texto", "ausente o tipo inesperado")
+    observed = {}
+    for entry in entries:
+        if not isinstance(entry, str) or "=" not in entry:
+            raise RoleMismatch("rolconfig", "entradas nombre=valor", "formato inesperado")
+        name, value = entry.split("=", 1)
+        if name in observed:
+            raise RoleMismatch("rolconfig", "sin duplicados", "entrada duplicada")
+        observed[name] = value
+    expected = dict(entry.split("=", 1) for entry in sorted(EXPECTED_ROLE_SETTINGS))
+    for name, value in expected.items():
+        if name not in observed:
+            raise RoleMismatch("rolconfig." + name, value, "ausente")
+        if observed[name] != value:
+            raise RoleMismatch("rolconfig." + name, value, safe_role_value(observed[name]))
+    extra_count = len(observed.keys() - expected.keys())
+    if extra_count:
+        raise RoleMismatch("rolconfig.additional_settings", "0", str(extra_count))
 
 
 def validate_target(connection):

@@ -159,3 +159,9 @@ Las [reglas colaborativas de AGENTS.md](../AGENTS.md) y el
 [roadmap](04_development_roadmap.md) exigen portabilidad, configuración reproducible,
 ramas/PR y trabajo ordinario sin credenciales administrativas. El modo colaborativo con
 datos simulados sigue pendiente; no confundir los dobles de pruebas existentes con ese modo.
+
+La validación del rol informa discrepancias por atributo y configuración con valores
+saneados. Conserva la exclusión de membresías del lector y solo admite la concesión
+administrativa automática de PostgreSQL 17 a postgres (ADMIN sin INHERIT/SET).
+La revisión y sus 133 pruebas específicas se registran en 10_monitoring_api.md;
+esa diferencia de guardas es una explicación posible, aún sin confirmación remota.
