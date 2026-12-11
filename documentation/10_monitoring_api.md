@@ -67,7 +67,7 @@ La conexión está deshabilitada salvo AQUASMART_DB_ENABLED=true. No se comprueb
 3. Ejecutar el archivo completo en una solicitud. Se espera READONLY_ROLE_PREPARED_NOLOGIN. Comprueba marcador/Run ID/69, conteos exactos de 76, RLS y ausencia de rol/políticas antes de crear nada. Bloquea las tablas brevemente para comprobar los conteos sin carreras; cualquier error anterior al COMMIT revierte rol, permisos y políticas. Si falla, conservar el error saneado y detenerse; no borrar rol, datos ni guardas para repetir.
 4. El resultado esperado es un rol NOLOGIN, sin contraseña ni membresías, CONNECT, USAGE y SELECT solo en columnas requeridas de siete tablas. incident_events, reporter_id y columnas de fotos quedan excluidos; no hay permisos de escritura ni EXECUTE de funciones de dominio. Siete políticas SELECT específicas encadenan la residencial demo mediante RLS; incidencias limitadas a demo_seed y lecturas/alertas a simulated. No altera datos, permisos de anon/authenticated, Auth, Storage, Data API ni la marca de validación.
 5. Verificar con 003_verify.sql, previa autorización de lectura: los mismos 76 registros, ocho RLS, ocho funciones y trece triggers. Ahora aparecerían siete políticas específicas del rol, cambio intencional respecto al cierre histórico sin políticas; anon/authenticated deben permanecer restringidos. No volver a ejecutar las suites originales, que requieren tablas vacías y ausencia de políticas.
-6. **Paso separado pendiente:** activar LOGIN y contraseña del rol solo tras autorización. No usar la contraseña postgres como credencial de FastAPI. Una opción manual es ALTER ROLE aquasmart_dashboard_reader WITH LOGIN PASSWORD '<contraseña-generada-privadamente>'; ejecutada por el administrador en su sesión privada. No guardar esa sentencia con el valor real en archivos versionados ni compartirla; SQL Editor puede conservar historial y registros administrativos. Si se quiere evitar texto privado en el editor, acordar un cliente seguro con cambio interactivo de contraseña antes de este paso. No se preparó ni ejecutó un script de credenciales.
+6. **Paso separado pendiente:** establecer la contraseña con la herramienta interactiva descrita en «Herramienta local de contraseña» al final de este documento, solo tras autorización remota. No escribir contraseñas ni verificadores en SQL Editor. La herramienta conserva NOLOGIN; habilitar LOGIN es otra operación manual que requiere autorización. No usar postgres como credencial permanente de FastAPI.
 7. En Connect copiar host/puerto reales del proyecto, sin adivinarlos por región. Para Windows con IPv4 usar shared pooler en modo sesión, puerto 5432, usuario aquasmart_dashboard_reader.edetpdjblacfooheyvsa; para conexión directa con IPv6 usar el host directo y usuario sin sufijo. No contratar IPv4. Obtener el certificado CA oficial correspondiente al endpoint y guardarlo fuera del repositorio. Si el certificado no valida, detenerse y revisar endpoint/CA; no rebajar TLS. [Conexiones oficiales](https://supabase.com/docs/guides/database/connecting-to-postgres), [roles y contraseñas](https://supabase.com/docs/guides/database/postgres/roles).
 8. Desde la raíz, preparar el archivo privado sin sobrescribir uno existente:
 ```powershell
@@ -136,3 +136,118 @@ Agrega endpoints tipados de monitoreo e historial con consultas parametrizadas y
 Prepara un rol de lectura con permisos mínimos y políticas RLS en un script independiente bloqueado.
 Valida el backend con 48 pruebas locales sin Supabase y documenta la preparación manual pendiente.
 ```
+
+
+## Herramienta local de contraseña — preparación de fase 03.2
+
+Estado remoto reportado por el usuario: rol creado todavía NOLOGIN, siete políticas SELECT,
+ocho tablas con RLS, sin escritura en AquaSmart, sin membresías ni acceso a tablas públicas;
+incident_events restringida. TEMP permanece disponible por configuración predeterminada.
+public.rls_auto_enable fue identificada como función event_trigger. Estos resultados son
+evidencia del usuario, no una conexión independiente de Codex. No volver a ejecutar 004.
+
+La herramienta [set_reader_password.py](../backend/tools/set_reader_password.py) usa
+Psycopg/libpq existentes; no instala PostgreSQL, psql ni dependencias adicionales.
+Es una operación administrativa manual, independiente de FastAPI. Importarla no conecta.
+Solo cambia la contraseña del rol dedicado: no habilita LOGIN, no toca datos ni migraciones.
+
+### Destino y guardas
+
+El único host permitido es aws-2-us-east-1.pooler.supabase.com, confirmado por el usuario
+desde Connect → Session Pooler. Se compara por igualdad exacta, sin aceptar otros hosts
+del mismo dominio. El endpoint es compartido; la selección del proyecto depende también
+del usuario postgres.edetpdjblacfooheyvsa y del marcador remoto completo.
+Si Supabase cambia el endpoint, detenerse y revisar el nuevo valor antes de modificar la constante.
+
+Exige puerto 5432, base postgres, TLS verify-full y archivo CA absoluto existente.
+Verifica current_user/session_user postgres, replicación origin, PostgreSQL 17,
+propiedad del esquema y todos los campos del marcador que utiliza 004:
+purpose, project_ref, validation_id, source_digest, validated_checks y last_run_id.
+El marcador es una guarda administrativa, no una certificación criptográfica.
+El certificado y la comparación del hostname proporcionan la verificación TLS.
+
+Exige NOLOGIN, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOINHERIT, NOREPLICATION,
+NOBYPASSRLS, límite cinco, configuración restrictiva exacta y cero membresías
+tanto concedidas al rol como del rol a terceros. Repite la guarda antes y después del cambio.
+No sustituye la auditoría de grants/RLS ya realizada ni elimina TEMP.
+
+### Contraseña y registros
+
+Usar una terminal local interactiva, sin depurador, transcripción ni captura de variables.
+getpass solicita la contraseña administrativa y dos veces la contraseña nueva sin eco;
+si intenta degradarse a entrada visible, la herramienta se detiene.
+La contraseña nueva debe ser aleatoria, ASCII y de al menos 32 caracteres.
+
+libpq genera SCRAM-SHA-256 localmente con algoritmo explícito. La contraseña nueva
+no se incorpora al SQL. ALTER ROLE no admite un parámetro de valor en esa posición:
+se utiliza sql.Identifier y sql.Literal para enviar el verificador correctamente escapado.
+Nunca imprimir/renderizar esa consulta ni consultar rolpassword.
+
+Antes de generar y enviar el verificador, una transacción aplica y verifica:
+registro de sentencias/errores, duraciones y muestreo, parámetros, estadísticas de
+sentencias y fases, track_activities y pg_stat_statements. También protege pgAudit
+(incluida auditoría de objetos) y auto_explain si sus ajustes están disponibles.
+La lectura de los ajustes se repite inmediatamente antes de enviar el verificador.
+Cualquier fallo de existencia, permiso o lectura impide enviarlo; no hay modo menos seguro.
+
+Los ajustes requeridos existen en PostgreSQL 17; su autorización en Supabase sigue
+pendiente de ejecución real. Las extensiones tienen ajustes propios.
+La herramienta exige log_transaction_sample_rate=0 antes de BEGIN porque PostgreSQL
+elige el muestreo al iniciar la transacción. No cambia ajustes globales para superar esta guarda.
+set_config(..., true) limita las protecciones a la transacción y las restaura al finalizar.
+Los errores e interrupciones muestran únicamente un mensaje fijo y salida 1.
+Una desconexión durante COMMIT puede dejar resultado ambiguo: verificar antes de repetir.
+
+Fuentes: [registros PostgreSQL 17](https://www.postgresql.org/docs/17/runtime-config-logging.html),
+[pg_stat_statements 17](https://www.postgresql.org/docs/17/pgstatstatements.html),
+[SCRAM en libpq](https://www.postgresql.org/docs/17/libpq-misc.html) y
+[aprovisionamiento seguro Supabase](https://supabase.com/kb/troubleshooting/provisioning-credentials-without-log-exposure).
+
+### Ejecución manual pendiente de autorización remota
+
+Preparar: host oficial confirmado, certificado CA oficial fuera del repositorio,
+contraseña administrativa disponible privadamente y contraseña nueva en un gestor.
+No incluir secretos como argumentos, variables de shell, SQL Editor ni archivos de pruebas.
+No hace falta cargar backend/.env para esta herramienta.
+
+Desde la raíz del repositorio, solo después de autorizar la operación remota:
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -B backend\tools\set_reader_password.py
+~~~
+
+Ingresar host, ruta absoluta de CA, referencia edetpdjblacfooheyvsa y las contraseñas
+en los prompts correspondientes. Se espera: Cambio confirmado. El rol permanece en NOLOGIN.
+La herramienta termina sin habilitarlo ni guardar credenciales.
+Comprobar administrativamente rolcanlogin=false, sin consultar el verificador.
+LOGIN, configuración privada de FastAPI y pruebas reales de endpoints requieren autorización posterior.
+
+### Verificación local y límites
+
+Las pruebas de [test_set_reader_password.py](../backend/tests/test_set_reader_password.py)
+utilizan contraseñas ficticias y dobles de conexión; una fixture bloquea psycopg.connect
+salvo el doble explícito que inspecciona parámetros TLS. Cubren destino exacto, CA,
+identidad, marcador completo, atributos/membresías/configuración, NOLOGIN, ajustes de
+registro y sus fallos, degradación de getpass, errores saneados y reversión/restauración simuladas.
+No certifican permisos reales del proveedor, ejecución SQL ni comportamiento de Supavisor.
+
+Comando de pruebas desde la raíz:
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider backend/tests
+~~~
+
+La liberación de referencias no borra de forma segura strings/bytes de Python o memoria
+de libpq. El verificador viaja al servidor por TLS; no se garantiza ausencia en volcados,
+agentes de inspección ni telemetría no documentada del proveedor.
+La contraseña administrativa se usa para autenticación y tampoco debe registrarse.
+No ejecutar en un equipo o terminal que capture entradas secretas.
+La herramienta no instala ni modifica extensiones, funciones o event triggers.
+
+La conexión real y el dashboard siguen pendientes. Esta preparación no cierra la fase 03.2.
+
+Resultado realmente ejecutado en esta preparación local: 135 pruebas backend aprobadas
+(48 existentes y 87 nuevas), sin fallos; pip check sin dependencias rotas.
+Persiste una advertencia previa de compatibilidad Starlette/HTTPX; no se añadieron
+dependencias para silenciarla. No se ejecutó la herramienta con credenciales reales,
+no hubo conexión a Supabase y no se verificó PostgreSQL remoto desde Codex.

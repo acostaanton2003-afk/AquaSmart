@@ -130,3 +130,21 @@ Pendiente: dashboard, series temporales, mapa real, reportes y fotografías func
 ## Recorrido del backend de lectura (fase 03.1)
 
 Leer routes.py → service.py → repository.py → database.py; config.py obtiene variables privadas y schemas.py define el JSON público. El diagrama de flujo, endpoints y pasos manuales están en [10_monitoring_api.md](10_monitoring_api.md). Una conexión por solicitud usa TLS y una instantánea de solo lectura; el resumen agrupa siete consultas y conserva null para sensores sin muestras. Los tests sustituyen repositorio/conector; no certifican PostgreSQL remoto. Para modificar un contrato, actualizar esquema, consulta, servicio y prueba correspondiente. Mantener secretos en backend/.env o variables del proceso; nunca en frontend.
+
+## Preparación segura de credenciales (fase 03.2 en curso)
+
+- backend/tools/set_reader_password.py: utilidad administrativa manual con getpass,
+  destino Session Pooler exacto, TLS verify-full, marcador completo y guardas del rol.
+  Genera SCRAM con libpq y protege/verifica registros dentro de una transacción.
+  Mantiene NOLOGIN y no participa en las solicitudes FastAPI.
+- backend/tests/test_set_reader_password.py: pruebas sin red con credenciales ficticias;
+  verifica rechazo de guardas, fallo seguro de ajustes, TLS, errores saneados y NOLOGIN.
+
+El usuario reportó la creación remota del rol y siete políticas con RLS en ocho tablas.
+Codex no realizó una conexión independiente. La herramienta no fue ejecutada contra Supabase.
+Para configuración, comando manual, seguridad y limitaciones, seguir la sección
+«Herramienta local de contraseña» de [10_monitoring_api.md](10_monitoring_api.md).
+No introducir contraseñas en SQL Editor. No hay cambios de migraciones, datos o dependencias.
+El próximo trabajo funcional es establecer la contraseña tras autorización, habilitar LOGIN
+por separado y verificar la conexión real de FastAPI; después corresponde el dashboard
+cuando se autorice esa fase.
