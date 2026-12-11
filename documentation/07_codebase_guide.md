@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 06, reportes con fotos y seguimiento, dashboard local, mapa Leaflet y simulación IoT dinámica.
+Estado vigente: fase 06.1, pulido visual de reportes con fotos, dashboard local, mapa Leaflet y simulación IoT dinámica.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -205,3 +205,36 @@ de integración se generó con Pillow; no se usaron fotos reales. Persiste la ad
 previa de Starlette/HTTPX. La revisión visual automática sigue sin evidencia: el runtime
 no pudo encontrar su kernel. Verificar manualmente con el guion de fase 06.
 La suite incluye rechazo de PNG con checksum inválido sin propagar SyntaxError de Pillow.
+
+## Fase 06.1: pulido de la demostración
+
+- `frontend/src/measurementFormat.ts`: formato es-HN con máximo un decimal, aplicado a
+  tanques, caudales, tabla de sensores y etiquetas/tabla del historial. Los datos, altura
+  del agua, aria-valuenow y coordenadas del gráfico conservan precisión. No cambia reglas.
+- `components/IncidentThumbnail.tsx`: miniatura con tamaño reservado, carga lazy y decoding
+  async; no crea imágenes cuando no hay evidencia. Conserva el nodo durante polling y
+  permite abrir el detalle. Ante fallo muestra un texto discreto; no reintenta en bucle.
+  Reutiliza el JPEG saneado existente; no añade endpoints ni almacenamiento.
+- `components/mapMarkerLayout.ts`: distribución determinista de iconos cercanos en píxeles,
+  recalculada al cambiar zoom/filtros. LeafletMap conserva LatLng originales y dibuja líneas
+  guía hasta los iconos desplazados. La lista permanece como alternativa de selección.
+- `SimulationPanel.tsx` y estilos: selector/acciones en una fila cuando hay espacio, nota
+  breve visible y explicación extendida dentro de reglas desplegables. No cambia simulación.
+- `IncidentPanel.tsx`: controles de archivo accesibles con textos propios en español y
+  captura opcional. La cámara sigue dependiendo del dispositivo. Formulario y seguimiento
+  tienen espaciado interno consistente, sin aumentar la tipografía global.
+- `styles.css`: miniaturas y controles; el agua y los caudales envuelven su contenido cuando
+  las tarjetas son estrechas, corrigiendo el desbordamiento observado en tablet.
+
+Se añaden pruebas de formato sin mutación, miniaturas, distribución de iconos y selección
+Leaflet con líneas guía; App comprueba texto redondeado y meter preciso. No se modifican
+backend, migraciones, semillas, credenciales, dependencias ni comandos de arranque.
+
+Verificación 06.1: 27 pruebas frontend aprobadas (24 unitarias y tres integraciones
+con FastAPI local); build TypeScript/Vite correcto. Se utilizó Edge headless instalado
+como alternativa al navegador integrado que sigue sin kernel. Mediciones de ancho útil
+y capturas a 1440, 768, 390 y 360 px: sin desbordamiento tras corregir las tarjetas de
+tablet; menú móvil con apertura y Escape correctos, sin excepciones de JavaScript.
+La cartografía externa se bloqueó durante esa revisión para comprobar el fallback.
+No hay prueba en teléfono físico ni de cámara. Procedimiento y límites en
+[12_incident_demo.md](12_incident_demo.md#pulido-visual-061). No se añadieron dependencias.

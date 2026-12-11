@@ -56,6 +56,17 @@ it('renders API values, demo identity, levels, alerts and chart', async () => {
   expect(request).toHaveBeenCalledWith('http://127.0.0.1:8000/monitoring/overview', expect.objectContaining({ signal: expect.any(AbortSignal) }))
 })
 
+it('rounds visible sensor values while preserving the precise tank meter value', async () => {
+  const data = overview()
+  data.sensors[0].latest_reading = { ...reading, value: 65.123456 }
+  vi.stubGlobal('fetch', mockApi(data))
+  render(<App />)
+  await screen.findByText('65.1%')
+  expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('65.123456')
+  expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe('65.1%')
+  expect(screen.getByText('65.1')).toBeTruthy()
+})
+
 it('shows loading without fabricated metrics', () => {
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
   render(<App />)

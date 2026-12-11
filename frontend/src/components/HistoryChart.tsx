@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchHistory, type History, type Sensor, type Tank } from '../api/monitoring'
+import { formatMeasurement } from '../measurementFormat'
 
 export function measurementTime(value: string) {
   return new Intl.DateTimeFormat('es-HN', { hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -28,18 +29,18 @@ function Plot({ history }: { history: History }) {
       {[0, 1, 2, 3, 4].map(index => {
         const y = 202 - index * 42.5
         return <g key={index}><line x1="54" x2="684" y1={y} y2={y} className="grid-line" />
-          <text x="40" y={y + 4} textAnchor="end">{Math.round(maximum * index / 4)}</text></g>
+          <text x="40" y={y + 4} textAnchor="end">{formatMeasurement(maximum * index / 4)}</text></g>
       })}
       <polygon points={`54,202 ${line} ${points[points.length - 1].x},202`} fill="url(#water-fill)" />
       <polyline points={line} fill="none" stroke="#168cdb" strokeWidth="3" strokeLinejoin="round" />
       {points.map(({ x, y, item }) => <circle key={item.id} cx={x} cy={y} r="4" fill="white" stroke="#168cdb" strokeWidth="2">
-        <title>{measurementTime(item.measured_at)}: {item.value} {history.unit}</title></circle>)}
+        <title>{measurementTime(item.measured_at)}: {formatMeasurement(item.value)} {history.unit}</title></circle>)}
       <text x="54" y="231">{measurementTime(readings[0].measured_at)}</text>
       <text x="684" y="231" textAnchor="end">{measurementTime(readings[readings.length - 1].measured_at)}</text>
     </svg>
     <details className="chart-values"><summary>Ver valores de las muestras</summary>
       <table><thead><tr><th>Hora (Honduras)</th><th>Valor ({history.unit})</th></tr></thead>
-        <tbody>{readings.map(item => <tr key={item.id}><td>{measurementTime(item.measured_at)}</td><td>{item.value}</td></tr>)}</tbody></table>
+        <tbody>{readings.map(item => <tr key={item.id}><td>{measurementTime(item.measured_at)}</td><td>{formatMeasurement(item.value)}</td></tr>)}</tbody></table>
     </details>
   </>
 }
