@@ -3,6 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
 import type { Overview } from './api/monitoring'
 
+vi.mock('./components/LeafletMap', () => ({ LeafletMap: () => <div>Fondo cartográfico de prueba</div> }))
+
+const simulationState = { running: false, scenario: 'normal', tick_count: 0, interval_seconds: 2, last_error: null,
+  rules: { low_level_percent: 20, recovery_level_percent: 25, outlet_threshold_lpm: 18,
+    imbalance_threshold_lpm: 8, imbalance_ticks: 3, offline_seconds: 6 } }
+
 const firstSensor = '40000000-0000-4000-8000-000000000011'
 const emptySensor = '40000000-0000-4000-8000-000000000033'
 const measuredAt = '2026-12-10T18:00:25Z'
@@ -28,6 +34,8 @@ function response(body: unknown, source = 'local') {
 function mockApi(data = overview()) {
   return vi.fn().mockImplementation(async (url: string) => {
     if (url.endsWith('/overview')) return response(data)
+    if (url.endsWith('/simulation')) return response(simulationState)
+    if (url.endsWith('/map')) return response([])
     const sensorId = url.includes(emptySensor) ? emptySensor : firstSensor
     return response({ data_source: 'synthetic', sensor_id: sensorId, unit: sensorId === firstSensor ? '%' : 'L/min',
       items: sensorId === firstSensor ? [reading] : [], has_more: false })
@@ -72,6 +80,8 @@ it('keeps the previous data visible when a refresh fails', async () => {
   await screen.findByText('15%')
   request.mockImplementation(async (url: string) => {
     if (url.endsWith('/overview')) throw new Error('offline')
+    if (url.endsWith('/simulation')) return response(simulationState)
+    if (url.endsWith('/map')) return response([])
     return response({ data_source: 'synthetic', sensor_id: firstSensor, unit: '%', items: [reading], has_more: false })
   })
   fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
@@ -92,6 +102,8 @@ it('handles a failed history independently of the overview', async () => {
   const request = mockApi()
   request.mockImplementation(async (url: string) => {
     if (url.endsWith('/overview')) return response(overview())
+    if (url.endsWith('/simulation')) return response(simulationState)
+    if (url.endsWith('/map')) return response([])
     throw new Error('history unavailable')
   })
   vi.stubGlobal('fetch', request)

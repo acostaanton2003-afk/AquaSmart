@@ -9,7 +9,7 @@ export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: nu
   const stats: { label: string; value: number; detail: string; icon: IconName; tone: string }[] = [
     { label: 'Tanques', value: summary.tanks, detail: `${summary.sectors} sectores en la residencial`, icon: 'tank', tone: 'blue' },
     { label: 'Sensores', value: summary.sensors, detail: `${summary.sensors_with_readings} con muestras registradas`, icon: 'sensor', tone: 'cyan' },
-    { label: 'Alertas activas', value: summary.active_alerts, detail: 'Escenarios precalculados', icon: 'alert', tone: 'amber' },
+    { label: 'Alertas activas', value: summary.active_alerts, detail: 'Históricas o detectadas por reglas', icon: 'alert', tone: 'amber' },
     { label: 'Incidentes abiertos', value: summary.open_incidents, detail: 'Incluye los que están en progreso', icon: 'incident', tone: 'violet' },
   ]
   const activeAlerts = data.alerts.filter(alert => alert.closed_at === null)
@@ -21,7 +21,7 @@ export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: nu
       </article>)}
     </section>
     <section id="tanks" className="tank-section" aria-labelledby="tanks-title">
-      <div className="section-heading"><div><h2 id="tanks-title">El agua, tanque a tanque</h2><p>Último nivel disponible en las muestras de demostración.</p></div>
+      <div className="section-heading"><div><h2 id="tanks-title">El agua, tanque a tanque</h2><p>Último nivel sintético disponible · actualización automática.</p></div>
         <span className="subtle-tag">Capacidad y nivel</span></div>
       <div className="tanks-grid">{!data.tanks.length ? <Empty>No hay tanques registrados.</Empty> : data.tanks.map(tank => {
         const sensor = data.sensors.find(item => item.tank_id === tank.id && item.measurement_kind === 'level')
@@ -49,10 +49,14 @@ export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: nu
           const sensor = data.sensors.find(item => item.id === alert.sensor_id)
           return <li key={alert.id}><span className={`alert-icon ${alert.severity}`}><Icon name="alert" /></span><div>
             <span className={`severity-text ${alert.severity}`}>{alert.severity === 'critical' ? 'CRÍTICA' : 'ATENCIÓN'}</span>
-            <p>{alert.message}</p><small>{data.tanks.find(tank => tank.id === sensor?.tank_id)?.name} · {measurementTime(alert.opened_at)}</small>
+            <p>{alert.message}</p><small>{alert.origin === 'simulation' ? 'Simulación IoT' : 'Histórica'} · {data.tanks.find(tank => tank.id === sensor?.tank_id)?.name} · {measurementTime(alert.opened_at)}</small>
           </div></li>
         })}</ul>}
-        <p className="panel-note">Alertas simuladas. No se ejecuta un motor de detección en tiempo real.</p>
+        <p className="panel-note">Reglas configurables sobre mediciones sintéticas. Una posible fuga requiere verificación humana.</p>
+        {data.alerts.some(alert => alert.closed_at !== null) && <details className="archived-alerts"><summary>Alertas archivadas ({data.alerts.filter(alert => alert.closed_at !== null).length})</summary>
+          <ul>{data.alerts.filter(alert => alert.closed_at !== null).map(alert => <li key={alert.id}>
+            <strong>{alert.origin === 'simulation' ? 'Simulación' : 'Histórica'}</strong> · {alert.message}</li>)}</ul>
+        </details>}
       </section></div>
     <div className="detail-grid"><section id="sensors" className="panel" aria-labelledby="sensors-title">
       <div className="panel-heading"><div><p className="eyebrow">RED DE MONITOREO</p><h2 id="sensors-title">Estado de sensores</h2></div></div>
@@ -61,7 +65,9 @@ export function Dashboard({ data, refreshKey }: { data: Overview; refreshKey: nu
         <tbody>{data.sensors.map(sensor => <tr key={sensor.id}><td><strong>{sensor.name}</strong>
           <small>{data.tanks.find(tank => tank.id === sensor.tank_id)?.name}</small></td>
           <td><span className={`badge ${sensor.status === 'enabled' ? 'info' : 'neutral'}`}>
-            {sensor.status === 'enabled' ? 'Habilitado' : 'Deshabilitado'}</span></td>
+            {sensor.status === 'enabled' ? 'Habilitado' : 'Deshabilitado'}</span>
+            <small className={sensor.telemetry_status === 'offline' ? 'telemetry-offline' : 'telemetry-label'}>
+              {sensor.telemetry_status === 'offline' ? 'Sin comunicación' : sensor.telemetry_status === 'online' ? 'Comunicación demo activa' : sensor.telemetry_status === 'pending' ? 'Esperando comunicación' : 'Histórico · sin simulación'}</small></td>
           <td>{sensor.latest_reading ? <>{sensor.latest_reading.value} <span className="muted">{sensor.unit}</span></> : <span className="muted">Sin muestras</span>}</td>
         </tr>)}</tbody></table></div>}
     </section>

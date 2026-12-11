@@ -1,7 +1,7 @@
 """Read-only public projection of the existing synthetic fixtures."""
 from copy import deepcopy
 
-from app.demo_seed import load_demo_seed
+from app.simulation import get_simulation
 from app.schemas import Residential, Sector, Tank, Sensor, Reading, Incident, Alert
 
 PUBLIC_MODELS = {
@@ -12,7 +12,7 @@ PUBLIC_MODELS = {
 
 class LocalMonitoringRepository:
     def __init__(self):
-        self._data = load_demo_seed()
+        self._data = get_simulation().snapshot()
 
     def _rows(self, table):
         fields = PUBLIC_MODELS[table].model_fields

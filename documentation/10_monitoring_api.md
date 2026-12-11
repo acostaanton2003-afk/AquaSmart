@@ -1,5 +1,16 @@
 # API de monitoreo — fase 03.1
 
+## Estado vigente de fase 05
+
+El monitoreo local ahora incluye mapa Leaflet, simulación IoT y reglas configurables.
+Los GET anteriores se conservan; Reading/Alert añaden origin y Sensor añade telemetry_status.
+MapPoint añade status y description; flow_imbalance es un código adicional solo local.
+GET /monitoring/simulation consulta estado y POST controla start/pause/reset en memoria,
+con selección local y guardas loopback/Origin. No se habilita escritura sobre las tablas
+originales ni se conecta Supabase. El aprovisionamiento administrativo sigue bloqueado.
+Ver [11_iot_demo.md](11_iot_demo.md) para contratos nuevos, umbrales y guion de presentación.
+Los siguientes apartados conservan el historial de fases anteriores.
+
 ## Estado vigente: fase 04.1 local
 
 El dashboard y el repositorio local están implementados. Seleccionar explícitamente

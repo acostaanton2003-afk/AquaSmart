@@ -7,6 +7,7 @@ const paths = {
   incident: 'M7 4H4v17h16V4h-3 M8 2h8v5H8z M8 12h8 M8 16h5',
   refresh: 'M20 7v5h-5 M4 17v-5h5 M5 8a8 8 0 0 1 14-3l1 2 M19 16a8 8 0 0 1-14 3l-1-2',
   menu: 'M3 6h18 M3 12h18 M3 18h18',
+  map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z M9 3v15 M15 6v15',
 }
 export type IconName = keyof typeof paths
 export function Icon({ name }: { name: IconName }) {

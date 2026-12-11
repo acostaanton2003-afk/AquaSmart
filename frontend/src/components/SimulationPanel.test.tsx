@@ -1,0 +1,34 @@
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { SimulationPanel } from './SimulationPanel'
+
+const baseline = { running: false, scenario: 'normal', tick_count: 0, interval_seconds: 2, last_error: null,
+  rules: { low_level_percent: 20, recovery_level_percent: 25, outlet_threshold_lpm: 18,
+    imbalance_threshold_lpm: 8, imbalance_ticks: 3, offline_seconds: 6 } }
+beforeEach(() => vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000'))
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+it('selects, starts, pauses and resets using backend commands', async () => {
+  let state = { ...baseline }
+  const request = vi.fn().mockImplementation(async (_url: string, options: RequestInit) => {
+    if (options.method === 'POST') {
+      const command = JSON.parse(options.body as string)
+      state = command.action === 'reset' ? { ...baseline } : { ...state, running: command.action === 'start', scenario: command.scenario, tick_count: 1 }
+    }
+    return { ok: true, headers: new Headers({ 'X-AquaSmart-Source': 'local' }), json: async () => state }
+  })
+  const refresh = vi.fn()
+  vi.stubGlobal('fetch', request)
+  render(<SimulationPanel refreshKey={0} onChange={refresh} />)
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Iniciar simulación' }).hasAttribute('disabled')).toBe(false))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Escenario IoT' }), { target: { value: 'leak' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Iniciar simulación' }))
+  await screen.findByText('En ejecución')
+  expect(request).toHaveBeenCalledWith('http://127.0.0.1:8000/monitoring/simulation', expect.objectContaining({
+    method: 'POST', body: JSON.stringify({ action: 'start', scenario: 'leak' }), headers: { 'Content-Type': 'application/json' },
+  }))
+  fireEvent.click(screen.getByRole('button', { name: 'Pausar simulación' }))
+  await screen.findByText('Pausada')
+  fireEvent.click(screen.getByRole('button', { name: 'Restablecer escenario' }))
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(3))
+  expect((screen.getByRole('combobox', { name: 'Escenario IoT' }) as HTMLSelectElement).value).toBe('normal')
+})
