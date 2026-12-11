@@ -2,6 +2,8 @@
 
 ## Estado y propósito
 
+Actualización 02.3.1: fase 02.2 registrada en ccd3b0c. La ruta preferida para hardware limitado se evalúa en [preparación de Supabase](../documentation/09_supabase_setup.md). No hay proyecto creado ni pruebas remotas ejecutadas. Los tests existentes conservan sus guardas locales: SQL Editor no interpreta sus metacomandos y la base habitual postgres no cumple aquasmart_test. No eliminar guardas; el ejecutor remoto seguro queda por autorizar/preparar.
+
 Scripts PostgreSQL 14+ preparados; **no ejecutados contra PostgreSQL en esta fase**. No se detectaron psql/postgres/pg_ctl en PATH, servicios PostgreSQL ni las carpetas habituales de instalación en Windows. Docker está instalado, pero no se inició ni se usó como sustituto. No se instalaron herramientas o dependencias.
 
 El esquema aquasmart contiene ocho tablas. No hay conexión con FastAPI ni cambios en GET /health. No existe proyecto Supabase configurado. Compatibilidad objetivo PostgreSQL/Supabase, pendiente de verificación real del motor y del adaptador.
@@ -78,6 +80,8 @@ Para agregar un fixture, utilizar UUID fijo sin colisiones, coordenadas sintéti
 ON CONFLICT(id) DO NOTHING no corrige una fila editada ni constituye una migración de datos. No usar las semillas para sobrescribir trabajo existente. La prueba de reproducibilidad compara conteos y huellas de las ocho tablas al aplicarlas dos veces sobre un esquema vacío.
 
 ## Ejecución futura en Windows
+
+Esta sección corresponde exclusivamente al entorno local original. Para la alternativa administrada, seguir el plan enlazado arriba; estos comandos no se deben redirigir a Supabase sin un ejecutor revisado y aislamiento autorizado.
 
 Solo cuando haya PostgreSQL local instalado y una base de pruebas aislada autorizada. No apuntar a producción, un proyecto remoto o una base con datos ajenos. Los comandos siguientes son instrucciones, no fueron ejecutados en esta fase. No contienen contraseñas; -W solicita la contraseña por entrada interactiva.
 

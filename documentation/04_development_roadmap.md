@@ -8,7 +8,8 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 01.1: organización y documentación | Formato legible del código y política de commits | Pruebas y build verificados; commit independiente recomendado |
 | 02.1: diseño de datos | Modelo, diccionario, relaciones y seguridad conceptual | Documentación coherente y revisada; sin SQL ni configuración externa |
 | 02.2: implementación SQL | Migraciones, fixtures y 69 comprobaciones preparadas | Scripts y documentación listos; ejecución PostgreSQL real pendiente por entorno no disponible |
-| 02.3: siguiente integración | Alcance por autorizar; priorizar ejecución real del SQL antes de conectar API | No iniciada; no hay permiso implícito para servicios o herramientas globales |
+| 02.3.1: preparación de Supabase | Compatibilidad revisada y plan de aislamiento/validación | Guía documental lista; sin proyectos, instalaciones ni SQL ejecutado |
+| 02.3.2: siguiente validación | Alcance por autorizar: proyecto dedicado y ejecutor seguro equivalente | No iniciada; no implica permiso de servicios, cuentas, instalación o integración API |
 | 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
 | 03: frontend | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
@@ -46,3 +47,8 @@ Recomendación: registrar ahora un commit documental independiente para esta eta
 
 ## Cierre de fase 02.2
 Scripts PostgreSQL organizados, fixtures sintéticos y 69 comprobaciones SQL preparados. No se detectó PostgreSQL local; 0 pruebas SQL ejecutadas. Sin Supabase configurado ni cambios frontend/backend. Guía de ejecución y controles implementados/preparados/pendientes en database/README.md. Registrar un commit independiente antes de avanzar; fase 02.3 pendiente de autorización.
+
+## Cierre de fase 02.3.1
+Git inicial limpio; fase 02.2 registrada en ccd3b0c. Se revisó compatibilidad de los seis archivos SQL y documentación oficial actualizada. Se creó [09_supabase_setup.md](09_supabase_setup.md), con pasos futuros, clasificación de secretos, riesgos de roles y estrategia de proyecto gratuito dedicado. SQL Editor no admite los metacomandos psql actuales y la guarda aquasmart_test no coincide con la base habitual postgres; se mantienen las guardas y el SQL sin cambios.
+
+No se crearon cuentas/proyectos, no se instalaron herramientas ni se ejecutaron migraciones/pruebas en PostgreSQL. Las 69 comprobaciones, Auth, Storage, RLS con roles y concurrencia siguen pendientes. Fase 02.3.2 requiere autorización expresa; recomendar commit documental independiente antes de continuar.
