@@ -1,14 +1,16 @@
-"""AquaSmart monitoring API with loopback-only ephemeral demo reports."""
+"""AquaSmart monitoring with persistent local reports and temporary IoT simulation."""
 import asyncio
 from contextlib import asynccontextmanager, suppress
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.routes import router
 from app.incident_routes import router as incident_router
 from app.simulation import get_simulation, simulation_worker
+from app.incident_storage import StorageUnavailable
 
 
 @asynccontextmanager
@@ -38,6 +40,11 @@ app.add_middleware(
 )
 app.include_router(router)
 app.include_router(incident_router)
+
+
+@app.exception_handler(StorageUnavailable)
+async def storage_unavailable(request, error):
+    return JSONResponse(status_code=503, content={"detail": str(error)}, headers={"Cache-Control": "no-store"})
 
 
 class HealthResponse(BaseModel):

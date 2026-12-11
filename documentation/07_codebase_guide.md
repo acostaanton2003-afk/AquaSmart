@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 07.1, separación visual de módulos sobre el lanzador Windows, reportes con fotos, dashboard local, mapa Leaflet y simulación IoT dinámica.
+Estado vigente: fase 08, persistencia SQLite local de reportes, fotos e historial sobre el diseño aprobado de 07.1 y el lanzador Windows.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -320,3 +320,57 @@ con Escape. Se inspeccionaron capturas de escritorio/tablet/móvil, tanques, his
 alertas, sensores, mapa y reportes. El fondo OSM se bloqueó en esta revisión para comprobar
 que la presentación sigue utilizable; no es una prueba de cámara física ni de otros navegadores.
 No se añadieron dependencias ni se cambiaron API, negocio, almacenamiento o configuración.
+
+## Fase 08: reportes persistentes, telemetría temporal
+
+La persistencia actual reemplaza las limitaciones de memoria de los apartados históricos
+06/07: lo confirmado en SQLite se recupera al reiniciar. No migra memoria de una sesión
+anterior ni copia semillas. Mantener esa sesión abierta hasta que su responsable autorice cerrarla.
+
+Estructura y responsabilidades añadidas:
+
+- `backend/app/incident_storage.py`: ruta de datos, versión local 1, comprobación de integridad,
+  carga tipada, SQL parametrizado y transacciones. Tablas reports (contrato JSON y JPEG BLOB)
+  y events (estado/fecha por secuencia); no almacena lecturas, alertas ni filas semilla.
+- `incident_reports.py`: mantiene validación, límite, relación sector/tanque/alerta y
+  transiciones. Recibe el almacén, carga su caché al iniciar y la modifica después de COMMIT.
+  Preserva el contexto de una alerta generada aunque desaparezca tras reiniciar IoT.
+- `simulation.py`: sin cambios de dinámica. Su almacén de reportes ahora carga SQLite;
+  snapshot sigue combinando copias de semilla/telemetría con reportes y estados nuevos.
+- `main.py`: respuesta 503 saneada ante fallo de almacenamiento. No hay fallback a memoria
+  ni reparación/borrado automáticos; fallo de apertura en lifespan impide iniciar el modo local.
+- `schemas.py` y `routes.py`: capacidad aditiva incident_storage=sqlite en overview, sin
+  cambiar los campos existentes. Detalle, fotografía, miniaturas y guardas de escritura siguen iguales.
+- `frontend/src/api/monitoring.ts`, IncidentPanel y SimulationPanel: solo tipos/mensajes.
+  El frontend distingue backend nuevo de backend antiguo sin prometer persistencia a este último.
+  El diseño CSS y la jerarquía de 07.1 no cambian; los borradores continúan siendo temporales.
+- `backend/tools/demo_launcher.py`: advertencias actualizadas para distinguir SQLite de
+  telemetría y sesiones anteriores; no cambia cómo instala, arranca o detiene sus procesos.
+- `backend/tests/conftest.py`: base temporal por prueba y limpieza del singleton, incluso
+  para tests anteriores que instancian Simulation directamente. No toca la base de la demo.
+- `test_incident_persistence.py`: recuperación de bytes/ubicación/estados/historial, cambios
+  sobre semillas, procesos reales reiniciados, referencias a alertas desaparecidas y errores atómicos.
+
+Flujo: petición loopback → validaciones/foto saneada → transacción SQLite → COMMIT → caché
+bajo el RLock → respuesta pública → polling existente. Al iniciar: semilla original en
+memoria + reportes/eventos cargados desde SQLite; IoT comienza pausado. No se usa ORM,
+repositorio genérico, nuevas dependencias o migraciones PostgreSQL.
+
+Configuración predeterminada `.aquasmart/incidents.sqlite3`, relativa al módulo/proyecto,
+sin pedir credenciales. AQUASMART_LOCAL_DATA_DIR permite una instancia de prueba con
+directorio exclusivo. Conexiones por operación, un worker/instancia por base; no compartir
+el archivo entre procesos con cachés independientes. Datos locales sin cifrado: solo sintéticos.
+
+Procedimientos vigentes, límites, respaldo y comandos para todas las pruebas aisladas:
+[14_local_incident_storage.md](14_local_incident_storage.md). Los archivos .bat conservan
+su uso y el instalador no borra los datos. Los resultados de las fases anteriores quedan
+como evidencia histórica, no como descripción de la persistencia actual.
+
+Resultado de fase 08: 252 backend y 28 frontend (25 unitarias + tres integraciones reales)
+aprobadas; TypeScript/Vite correctos. Se reinició dos veces un proceso Uvicorn aislado,
+recuperando foto byte a byte, campos, historial y estado; sin duplicación de semillas,
+conservando reportes tras reset y descartando alertas/lecturas IoT generadas. Fallos reales
+de transacción, bloqueo y bases inválidas se rechazaron explícitamente sin borrar datos.
+No se cerró la sesión activa; las integraciones usaron puerto 8018 y SQLite temporal.
+No se probaron corte eléctrico, disco físicamente lleno ni otra computadora. Persiste
+la advertencia previa Starlette/HTTPX. No se modificó el CSS del diseño aprobado.

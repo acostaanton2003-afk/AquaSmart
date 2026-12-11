@@ -58,7 +58,7 @@ export function SimulationPanel({ refreshKey, onChange }: { refreshKey: number; 
     <p className="simulation-status" aria-live="polite">{state ? `${scenarioNames[state.scenario]} · ${state.tick_count} ciclos · actualización cada ${state.interval_seconds} s` : 'Preparando simulador…'}</p>
     {error && <p role="alert" className="control-error">No se pudo consultar o controlar la simulación. Se reintentará con la actualización.</p>}
     {state?.last_error && <p role="alert" className="control-error">El simulador se pausó por un fallo. Restablece el escenario para continuar.</p>}
-    <p className="simulation-explanation">Solo datos sintéticos. Restablecer conserva reportes y fotografías de esta sesión.</p>
+    <p className="simulation-explanation">Mediciones y alertas IoT temporales. Restablecer conserva reportes y fotografías; su tipo de almacenamiento se indica en Reportes de la comunidad.</p>
     {state && <details className="rule-details"><summary>Reglas de detección configuradas · sin IA entrenada</summary>
       <p>Aplicar un escenario fija condiciones iniciales demostrativas; no representa cambios físicos instantáneos. Al iniciar se archivan las alertas precargadas en memoria.</p><ul>
       <li>Nivel crítico menor a {state.rules.low_level_percent}% · recuperación desde {state.rules.recovery_level_percent}%.</li>

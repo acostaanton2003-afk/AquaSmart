@@ -99,7 +99,7 @@ def require_free_ports(ports=PORTS):
             try:
                 probe.bind((HOST, port))
             except OSError:
-                raise LauncherError(f"El puerto {port} esta ocupado. No se detuvo ningun proceso. Usa la sesion existente o cierrala desde su propia consola; reiniciar FastAPI elimina reportes y fotos.") from None
+                raise LauncherError(f"El puerto {port} esta ocupado. No se detuvo ningun proceso. Usa su consola; una sesion anterior a fase 08 puede tener reportes solo en memoria. No la cierres sin revisar.") from None
 
 
 def local_environment(backend_port=PORTS[0]):
@@ -209,7 +209,8 @@ def open_dashboard(url):
 
 def supervise(session):
     print(f"AquaSmart disponible: {session.url}")
-    print("Conserva esta consola abierta. Cerrar la ventana o DETENER pierde reportes y fotos de esta sesion.")
+    print("Reportes, fotos e historial confirmados se guardan en SQLite local. Conserva .aquasmart/incidents.sqlite3.")
+    print("DETENER descarta mediciones y alertas IoT temporales. No recupera reportes de versiones anteriores solo en memoria.")
     open_dashboard(session.url)
     finished = threading.Event()
 
@@ -225,12 +226,12 @@ def supervise(session):
     try:
         while True:
             try:
-                command = input("ABRIR navegador | ESTADO | DETENER (pierde reportes): ").strip().upper()
+                command = input("ABRIR navegador | ESTADO | DETENER (descarta telemetria): ").strip().upper()
             except KeyboardInterrupt:
-                print("\nNo se detuvo la sesion. Escribe DETENER para confirmar la perdida de reportes/fotos.")
+                print("\nNo se detuvo la sesion. Escribe DETENER para confirmar el cierre y descartar telemetria temporal.")
                 continue
             except EOFError:
-                print("Entrada cerrada. Se detendra esta sesion temporal; reportes y fotos se perderan.")
+                print("Entrada cerrada. Se cerraran los procesos; se conserva lo confirmado en SQLite y se descarta telemetria temporal.")
                 break
             if command == "DETENER":
                 break
@@ -262,7 +263,7 @@ def main():
                     print("Python 3.13, entorno virtual, Node.js y dependencias verificados. No se iniciaron servicios.")
                 else:
                     print("Comprobando puertos. No se detendran sesiones existentes.")
-                    print("Nueva sesion temporal: cerrar o fallar durante el arranque pierde sus reportes y fotos.")
+                    print("Reportes confirmados persistentes en SQLite; telemetria temporal. Si el almacenamiento falla, conserva la base y revisa el registro.")
                     session = DemoSession(ROOT, python, node)
                     session.start()
                     try:

@@ -11,6 +11,7 @@ export interface IncidentDetail extends Incident { history: { status: Incident['
 export interface ReportInput { title: string; description: string; category: string; sector_id: string; tank_id: string | null; latitude: number; longitude: number; alert_id?: string; photo_base64?: string }
 export interface Overview {
   data_source: 'synthetic'
+  incident_storage?: 'sqlite' | null
   summary: { residential: { id: string; name: string }; sectors: number; tanks: number; sensors: number;
     sensors_with_readings: number; open_incidents: number; active_alerts: number; latest_measured_at: string | null }
   sectors: { id: string; name: string }[]; tanks: Tank[]; sensors: Sensor[]; alerts: Alert[]; incidents: Incident[]
