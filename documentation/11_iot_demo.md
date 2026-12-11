@@ -1,14 +1,15 @@
 # Demo local de monitoreo, mapa y simulación IoT
 
-Guía de fase 05 para la demostración del 12 de diciembre de 2026. No se conecta Supabase,
-no se implementa Auth remota, fotografías o RA. Docker está aplazado. RA queda para los
-compañeros en su rama; las fotografías requieren la siguiente fase autorizada.
+Guía del simulador de fase 05. La fase 06 añade fotografías y seguimiento local; para el
+guion completo del 12 de diciembre seguir [12_incident_demo.md](12_incident_demo.md).
+No se conecta Supabase ni se implementa Auth remota o RA. Docker está aplazado.
 
 ## Arranque reproducible
 
 Seguir primero la instalación del [README](../README.md). Después de actualizar esta fase,
 ejecutar npm.cmd ci en frontend/: Leaflet 1.9.4 y sus tipos están fijados en el lockfile.
-No se añadieron dependencias Python ni se necesitan cuentas o claves privadas.
+La fase 05 no añadió dependencias Python; la 06 requiere reinstalar requirements-dev.txt
+por Pillow. No se necesitan cuentas o claves privadas.
 
 Terminal 1, desde la raíz:
 
@@ -28,7 +29,8 @@ npm.cmd run dev
 Abrir http://127.0.0.1:5173. Conservar VITE_API_BASE_URL=http://127.0.0.1:8000 en
 frontend/.env.local. Reiniciar servidores antiguos para cargar el nuevo backend.
 No usar múltiples workers ni arrancar otro backend para la misma demostración: cada
-proceso tiene su propia memoria. Reiniciar el backend o Restablecer recupera la semilla.
+proceso tiene su propia memoria. Restablecer recupera la telemetría original y conserva
+reportes, fotos y estados; reiniciar el backend descarta todo el estado de sesión.
 
 ## Guion breve de presentación
 
@@ -45,7 +47,8 @@ proceso tiene su propia memoria. Reiniciar el backend o Restablecer recupera la 
    tanque 3. Esperar aproximadamente 6–10 segundos para ver la alerta y el estado de
    comunicación; el resto de sensores sigue generando muestras.
 6. Pausar: verificar que los ciclos dejan de avanzar. Restablecer: volver a los 76
-   registros originales. Ninguna acción cambia las semillas ni una base remota.
+   registros originales de telemetría conservando reportes y seguimiento de la sesión.
+   Ninguna acción cambia las semillas ni una base remota.
 
 Cambiar de escenario establece condiciones iniciales demostrativas; no representa un
 cambio físico instantáneo en un tanque. Después del inicio, la variación de nivel se

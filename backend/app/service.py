@@ -52,7 +52,7 @@ class MonitoringService:
                 if kind == "incident":
                     state = "normal" if row.status == "resolved" else "warning"
                     description = {"open": "Incidente abierto", "in_progress": "Incidente en progreso", "resolved": "Incidente resuelto"}[row.status]
-                points.append(MapPoint(id=row.id, kind=kind, label=row.description if kind == "incident" else row.name,
+                points.append(MapPoint(id=row.id, kind=kind, label=(row.title or row.description) if kind == "incident" else row.name,
                                        latitude=row.latitude, longitude=row.longitude, status=state, description=description))
         summary = Summary(
             residential=residential, sectors=len(sectors), tanks=len(tanks), sensors=len(sensors),

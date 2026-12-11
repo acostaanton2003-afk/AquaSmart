@@ -24,3 +24,4 @@ uvicorn==0.56.0
 psycopg==3.3.10
 psycopg-binary==3.3.10
 tzdata==2026.6
+Pillow==13.0.0

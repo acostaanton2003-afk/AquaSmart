@@ -5,7 +5,7 @@ import { LeafletMap } from './LeafletMap'
 const kindNames = { residential: 'Residencial', sector: 'Sector', tank: 'Tanque', sensor: 'Sensor', incident: 'Incidente' }
 const stateNames = { normal: 'Normal', warning: 'Advertencia', critical: 'Alerta crítica' }
 
-export function MapPanel({ refreshKey }: { refreshKey: number }) {
+export function MapPanel({ refreshKey, onReportLocation }: { refreshKey: number; onReportLocation?: (point: MapPoint) => void }) {
   const [points, setPoints] = useState<MapPoint[] | null>(null)
   const [error, setError] = useState(false)
   const [kind, setKind] = useState('all')
@@ -35,7 +35,8 @@ export function MapPanel({ refreshKey }: { refreshKey: number }) {
         <div className="map-directory"><p className="map-legend"><span className="status-normal">● Normal</span><span className="status-warning">● Advertencia</span><span className="status-critical">● Alerta</span></p>
           <p className="map-count">{visible.length} elementos visibles</p>
           {selected && <div className="map-selection" aria-live="polite"><strong>{selected.label}</strong><p>{stateNames[selected.status]} · {selected.description}</p>
-            <small>{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)} · coordenadas demostrativas</small></div>}
+            <small>{selected.latitude.toFixed(6)}, {selected.longitude.toFixed(6)} · coordenadas demostrativas</small>
+            {onReportLocation && <button className="inline-action" onClick={() => onReportLocation(selected)}>Crear reporte aquí →</button>}</div>}
           {!visible.length ? <p className="empty">No hay elementos para estos filtros.</p> : <ul>{visible.map(point => {
             const key = `${point.kind}:${point.id}`
             return <li key={key}><button className={selectedKey === key ? 'selected' : ''} onClick={() => setSelectedKey(key)}>

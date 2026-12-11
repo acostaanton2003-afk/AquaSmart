@@ -98,7 +98,7 @@ def test_legacy_db_settings_cannot_enable_a_connection(client, monkeypatch):
     monkeypatch.setenv("AQUASMART_DB_ENABLED", "true")
     assert client.get("/monitoring/overview").status_code == 200
     assert client.get("/monitoring/database-health").json() == {"status": "ok"}
-    assert client.post("/monitoring/incidents", json={}).status_code == 405
+    assert client.post("/monitoring/incidents", json={}).status_code == 403
 
 
 def test_unset_source_is_disabled(client, monkeypatch):

@@ -1,4 +1,4 @@
-"""AquaSmart process health and protected, read-only monitoring API."""
+"""AquaSmart monitoring API with loopback-only ephemeral demo reports."""
 import asyncio
 from contextlib import asynccontextmanager, suppress
 import os
@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.routes import router
+from app.incident_routes import router as incident_router
 from app.simulation import get_simulation, simulation_worker
 
 
@@ -30,12 +31,13 @@ app = FastAPI(title="AquaSmart API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Content-Type"],
     allow_credentials=False,
     expose_headers=["X-AquaSmart-Source"],
 )
 app.include_router(router)
+app.include_router(incident_router)
 
 
 class HealthResponse(BaseModel):

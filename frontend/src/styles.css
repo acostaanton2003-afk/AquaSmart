@@ -359,3 +359,38 @@ section[id] { scroll-margin-top: 20px; }
   .map-canvas { height: 330px; }
   .history-chart text { font-size: 18px; }
 }
+/* Reports remain in the local backend; presentation styles contain no synthetic metrics. */
+.report-panel { margin-top: 26px; }
+.report-grid { display:grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap:32px; }
+.report-form,.incident-detail { min-width:0; }
+.report-form label,.incident-detail label { display:flex; flex-direction:column; gap:7px; margin:14px 0; font-size:.9rem; font-weight:600; }
+.report-form input,.report-form textarea,.report-form select,.incident-detail select { width:100%; min-height:42px; padding:10px; border:1px solid #cbd9e4; border-radius:8px; background:#fff; color:#17334a; font:inherit; }
+.report-form textarea { resize:vertical; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.location-picker { border:1px solid #d9e4ed; padding:12px; border-radius:12px; min-width:0; }
+.location-picker p,.location-picker output { font-size:.85rem; line-height:1.6; }
+.location-picker .map-canvas { height:240px; min-height:240px; }
+.report-photo { display:block; width:100%; max-height:280px; object-fit:contain; background:#eef4f8; border-radius:10px; margin:16px 0; }
+.incident-detail { border-left:1px solid #e2eaf0; padding-left:28px; }
+.incident-detail p { line-height:1.7; overflow-wrap:anywhere; }
+.status-history { padding-left:24px; }
+.status-history li { padding:8px; }
+.status-history small { display:block; color:#5b7182; margin-top:4px; }
+.inline-action { display:block; margin-top:10px; padding:8px 0; background:none; border:0; color:#126494; font:inherit; font-weight:650; cursor:pointer; text-align:left; }
+.demo-shortcuts { display:flex; flex-wrap:wrap; gap:12px; margin:24px 0; }
+.demo-shortcuts a { padding:12px 18px; background:#e8f4fc; color:#164d70; border:1px solid #cce4f4; border-radius:10px; font-size:.9rem; font-weight:650; text-decoration:none; }
+.tank-visual-row { display:flex; gap:26px; align-items:center; margin:22px 0; }
+.tank-vessel { width:100px; height:132px; flex-shrink:0; border:3px solid #8da6bb; border-radius:18px 18px 24px 24px; position:relative; overflow:hidden; background:#f0f7fb; box-shadow:inset 0 0 14px #d8e9f3; }
+.tank-water { position:absolute; bottom:0; left:0; right:0; background:linear-gradient(135deg,#70c9f4,#248fc5); transition:height 1.2s ease; border-top:3px solid #b0e6ff; }
+.tank-critical .tank-water { background:linear-gradient(135deg,#f5af94,#db7354); }
+.tank-warning .tank-water { background:linear-gradient(135deg,#f2d591,#dca73b); }
+.vessel-lines { position:absolute; inset:15px 8px; background:repeating-linear-gradient(to top,transparent 0,transparent 24px,#ffffff80 25px,#ffffff80 26px); }
+.tank-level small { display:block; margin-top:10px; color:#567084; }
+.tank-flows { display:flex; justify-content:space-between; gap:12px; font-size:.85rem; color:#547084; padding:12px 0; border-top:1px solid #e4edf3; }
+.tank-flows strong { display:block; color:#183d56; margin-top:6px; font-size:1rem; }
+.badge.normal { background:#e7f5ef; color:#247354; }
+.badge.warning { background:#fff1d5; color:#8c6016; }
+.report-description { white-space:pre-wrap; }
+@media (prefers-reduced-motion:reduce) { .tank-water { transition:none; } }
+@media (max-width:900px) { .report-grid { grid-template-columns:1fr; }.incident-detail { border-left:0; border-top:1px solid #e2eaf0; padding:24px 0 0; } }
+@media (max-width:480px) { .form-row { grid-template-columns:1fr; gap:0; }.demo-shortcuts a { width:100%; }.tank-visual-row { gap:18px; } }

@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 05, dashboard local, mapa Leaflet y simulación IoT dinámica.
+Estado vigente: fase 06, reportes con fotos y seguimiento, dashboard local, mapa Leaflet y simulación IoT dinámica.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -15,7 +15,7 @@ Las decisiones y procedimientos remotos anteriores se conservan en
 | README.md | Instalación reproducible, configuración, ejecución y pruebas. |
 | .env.example | URL pública de FastAPI para Vite; sin secretos. |
 | backend/.env.example | Selección explícita de fuente y referencias históricas del conector. No se carga automáticamente. |
-| backend/app/main.py | FastAPI, lifespan del único worker de simulación, /health y CORS local GET/POST. |
+| backend/app/main.py | FastAPI, lifespan del único worker de simulación, /health y CORS local GET/POST/PATCH. |
 | backend/app/routes.py | Contratos GET y controles POST de simulación con guardas local/loopback/Origin. |
 | backend/app/simulation.py | Estado único por proceso, reloj/ciclo, escenarios, pausa/reset, snapshots con RLock y memoria acotada. |
 | backend/app/anomaly_rules.py | Umbrales configurables, histéresis, desequilibrio persistente y ausencia de comunicación. |
@@ -48,7 +48,7 @@ Las decisiones y procedimientos remotos anteriores se conservan en
 | frontend/src/App.test.tsx | Pruebas de UI con fetch simulado: datos, carga, errores, vacío, recuperación y navegación. |
 | frontend/src/App.integration.test.tsx | React con fetch real a FastAPI cuando VITE_LIVE_TEST=true. |
 | frontend/package.json, package-lock.json | Leaflet 1.9.4 y tipos fijados; instalar con npm ci. |
-| documentation/04_development_roadmap.md | Prioridad vigente: demo interactiva local 05; Data API/Auth/RLS sigue aplazado. |
+| documentation/04_development_roadmap.md | Prioridad vigente: demo interactiva local 06; Data API/Auth/RLS sigue aplazado. |
 
 ## Flujo de la aplicación
 
@@ -68,6 +68,9 @@ flowchart LR
     REPO -->|"Filas públicas"| SERVICE
     SERVICE -->|"Modelos Pydantic"| UI
     CHART["HistoryChart"] -->|"GET /monitoring/sensors/id/readings"| API
+    REPORT["IncidentPanel"] -->|"POST / PATCH / GET incidentes"| REPORT_API["incident_routes"]
+    REPORT_API --> STORE["IncidentReports: memoria y JPEG saneado"]
+    STORE --> SIM
 ~~~
 
 1. AQUASMART_DATA_SOURCE=local selecciona explícitamente datos públicos sintéticos.
@@ -156,6 +159,49 @@ Implementado: dashboard responsive, mapa Leaflet/OSM con filtros y selección, e
 IoT controlables, polling, historial, estado de comunicación, alertas por cuatro reglas,
 deduplicación y memoria acotada. El flujo completo usa FastAPI y datos sintéticos.
 
-Pendiente: Data API/Auth/RLS efectivos, conexión remota, reportes, fotografías,
+Pendiente: Data API/Auth/RLS efectivos, conexión remota,
 RA funcional a cargo de compañeros y despliegue. Docker permanece aplazado como mejora opcional. No se entrenó ML ni existe
 integración oficial con Aguas de San Pedro. Esta fase no modifica datos o permisos remotos.
+
+## Fase 06: reportes locales y seguimiento
+
+Estructura añadida y responsabilidades:
+
+- `backend/app/incident_reports.py`: comandos validados, imágenes verificadas y saneadas
+  con Pillow 13.0.0, almacenamiento temporal acotado, asociación de alertas y transiciones.
+- `backend/app/incident_routes.py`: POST de creación, GET detalle/foto y PATCH de estado,
+  con guardas de fuente local/loopback/Origin y límite del cuerpo; errores no repiten fotos.
+- `schemas.py`: extensión compatible de Incident y detalle con historial público limitado
+  a estado/fecha. No expone identidad privada de reportantes ni objetos de almacenamiento.
+- `simulation.py`: posee el almacén de reportes bajo su mismo RLock. Cada snapshot combina
+  copia de telemetría con reportes/cambios de estado; reset no borra ese almacén.
+- `frontend/src/components/IncidentPanel.tsx`: formulario y detalle, vista previa/cámara,
+  ubicación mediante Leaflet o tanque y avance de estados vía FastAPI.
+- `TankCard.tsx`: agua proporcional mediante CSS, estado, caudales de sensores y capacidad;
+  transición con alternativa de movimiento reducido. No genera mediciones en frontend.
+- `App.tsx`: mantiene contexto alerta→reporte y selección de detalle; polling existente.
+  Dashboard y MapPanel ofrecen accesos a reportar/seguir sin duplicar datos.
+- `backend/tests/test_incident_reporting.py`: imágenes sintéticas, límites, guardas, ciclo
+  completo y conservación tras reset. `IncidentPanel.test.tsx`: borradores, ubicación y fotos;
+  `App.integration.test.tsx`: flujo React→API real, foto, estados, mapa y conservación.
+
+Flujo: formulario → JSON acotado (foto base64 opcional) → validación → saneamiento Pillow →
+almacén en memoria → snapshot → servicio y modelos existentes → polling de dashboard/mapa.
+La imagen se entrega aparte como JPEG con no-store; no viaja dentro de overview. Se eligió
+JSON para no añadir multipart; Pillow es necesario para comprobar contenido real y eliminar
+metadatos, tareas que no cubre validar la extensión. No se crean carpetas de fotos.
+
+Configuración y comandos no cambian; reinstalar requirements-dev.txt por Pillow. Mantener
+fuente explícita local, un worker y loopback. Detalles de contratos, límites y verificación
+visual en [12_incident_demo.md](12_incident_demo.md), instalación en [README](../README.md).
+Reportes/fotos y estados son funcionales pero efímeros; no constituyen almacenamiento remoto
+ni un sistema de permisos listo para exposición pública. Resolver un incidente no cierra alertas.
+No hay cambios en migraciones, semillas, permisos remotos o herramienta administrativa.
+
+Verificación realizada en fase 06: 227 pruebas backend aprobadas; 20 frontend aprobadas
+(17 unitarias y 3 integraciones con FastAPI local); TypeScript y build Vite correctos.
+Tras ajustar la espera del estado Resuelto se repitió esa integración y pasó. La imagen
+de integración se generó con Pillow; no se usaron fotos reales. Persiste la advertencia
+previa de Starlette/HTTPX. La revisión visual automática sigue sin evidencia: el runtime
+no pudo encontrar su kernel. Verificar manualmente con el guion de fase 06.
+La suite incluye rechazo de PNG con checksum inválido sin propagar SyntaxError de Pillow.

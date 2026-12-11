@@ -1,12 +1,14 @@
 export interface Reading { id: string; sensor_id: string; value: number; measured_at: string; received_at: string; source: 'simulated'; origin?: 'historical' | 'simulation' }
-export interface Tank { id: string; sector_id: string; name: string; capacity_m3: number }
+export interface Tank { id: string; sector_id: string; name: string; capacity_m3: number; latitude?: number; longitude?: number }
 export interface Sensor {
   id: string; tank_id: string; name: string; measurement_kind: 'level' | 'flow';
   flow_role: 'inlet' | 'outlet' | null; status: 'enabled' | 'disabled'; unit: '%' | 'L/min'; latest_reading: Reading | null
   telemetry_status?: 'historical' | 'online' | 'offline' | 'pending'
 }
 export interface Alert { id: string; sensor_id: string; severity: 'critical' | 'warning'; message: string; closed_at: string | null; opened_at: string; origin?: 'historical' | 'simulation' }
-export interface Incident { id: string; tank_id: string | null; description: string; status: 'open' | 'in_progress' | 'resolved'; created_at: string }
+export interface Incident { id: string; sector_id: string; tank_id: string | null; description: string; status: 'open' | 'in_progress' | 'resolved'; created_at: string; title?: string; category?: string; has_photo?: boolean; source?: 'demo_seed' | 'local_report'; alert_context?: string; latitude: number; longitude: number }
+export interface IncidentDetail extends Incident { history: { status: Incident['status']; created_at: string }[] }
+export interface ReportInput { title: string; description: string; category: string; sector_id: string; tank_id: string | null; latitude: number; longitude: number; alert_id?: string; photo_base64?: string }
 export interface Overview {
   data_source: 'synthetic'
   summary: { residential: { id: string; name: string }; sectors: number; tanks: number; sensors: number;
@@ -15,15 +17,29 @@ export interface Overview {
 }
 export interface History { data_source: 'synthetic'; sensor_id: string; unit: '%' | 'L/min'; items: Reading[]; has_more: boolean }
 
-async function request(path: string, signal: AbortSignal, body?: object): Promise<unknown> {
+async function request(path: string, signal: AbortSignal, body?: object, method = 'POST'): Promise<unknown> {
   const baseUrl = import.meta.env.VITE_API_BASE_URL
   if (!baseUrl) throw new Error('Configura VITE_API_BASE_URL para conectar con FastAPI.')
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/monitoring/${path}`, {
-    signal, ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    signal, ...(body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
   })
   if (!response.ok) throw new Error('FastAPI no está disponible o el modo local no está habilitado.')
   if (response.headers.get('X-AquaSmart-Source') !== 'local') throw new Error('Se requiere la fuente local explícita.')
   return response.json()
+}
+
+export async function createReport(input: ReportInput, signal: AbortSignal): Promise<IncidentDetail> {
+  return await request('incidents', signal, input) as IncidentDetail
+}
+export async function fetchIncident(id: string, signal: AbortSignal): Promise<IncidentDetail> {
+  return await request(`incidents/${encodeURIComponent(id)}`, signal) as IncidentDetail
+}
+export async function advanceIncident(incident: Incident, signal: AbortSignal): Promise<IncidentDetail> {
+  return await request(`incidents/${encodeURIComponent(incident.id)}/status`, signal,
+    { expected_status: incident.status, status: incident.status === 'open' ? 'in_progress' : 'resolved' }, 'PATCH') as IncidentDetail
+}
+export function incidentPhotoUrl(id: string): string {
+  return `${import.meta.env.VITE_API_BASE_URL.replace(/\/$/, '')}/monitoring/incidents/${encodeURIComponent(id)}/photo`
 }
 
 function isObject(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' }

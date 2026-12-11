@@ -1,14 +1,15 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 05: dashboard, mapa interactivo y simulación IoT local**, con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 06: reportes fotográficos y seguimiento local**, sobre dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
 **Todo el contenido es sintético:** semilla histórica y nuevas mediciones del simulador local.
 Las reglas detectan anomalías durante la simulación; no hay sensores físicos, IA entrenada
-ni integración oficial con Aguas de San Pedro. RA, fotografías y autenticación remota siguen pendientes.
+ni integración oficial con Aguas de San Pedro. RA y autenticación remota siguen pendientes.
 
 Para la presentación: [guion y reglas de la demo](documentation/11_iot_demo.md).
+Reportes, límites, pruebas y flujo de presentación: [fase 06](documentation/12_incident_demo.md).
 
 ## Clonar e instalar
 
@@ -28,7 +29,7 @@ if (-not (Test-Path frontend/.env.local)) {
 }
 ~~~
 
-Si no está disponible el lanzador py, usar un comando Python 3.13 instalado, por ejemplo python -m venv backend/.venv, después de comprobar su versión. No copiar rutas personales de otra computadora. Las versiones de paquetes están fijadas en requirements-dev.txt y package-lock.json. Fase 05 añade Leaflet 1.9.4 y sus tipos TypeScript; al actualizar el repositorio ejecutar npm.cmd ci en frontend/.
+Si no está disponible el lanzador py, usar Python 3.13 instalado, por ejemplo python -m venv backend/.venv, después de comprobar su versión. No copiar rutas personales de otra computadora. Las versiones están fijadas en requirements-dev.txt y package-lock.json. Al actualizar ejecutar la instalación Python y npm.cmd ci. Fase 06 añade Pillow 13.0.0 para comprobar bytes, dimensiones y quitar metadatos de fotografías; no necesita servicios externos.
 
 VITE_API_BASE_URL es una URL pública de FastAPI. La plantilla usa http://127.0.0.1:8000.
 No poner contraseñas, tokens o claves de Supabase en variables VITE_.
@@ -71,7 +72,7 @@ archivos de base de datos. No ejecuta migraciones PostgreSQL ni certifica sus re
 Las respuestas respetan los modelos públicos: 70 filas legibles, con seis eventos privados
 excluidos. /overview devuelve ocho últimas lecturas; los historiales reúnen las 48 muestras.
 La semilla se carga una vez por proceso. La simulación trabaja sobre una copia en memoria;
-Restablecer recupera las 76 filas originales. Reiniciar FastAPI también descarta la simulación.
+Restablecer recupera las mediciones originales, conservando reportes, fotos e historial de estados de la sesión. Reiniciar FastAPI descarta todos los cambios locales. No usar --reload durante una presentación con reportes.
 Usar un solo worker y una instancia de backend para compartir el escenario entre pestañas.
 
 El servicio calcula el resumen existente y Pydantic define la respuesta. React consulta
@@ -140,7 +141,7 @@ nuevos intentos ni habilitar LOGIN como parte de esta fase.
 
 La siguiente integración será FastAPI → Data API con Auth y RLS, después de su autorización
 específica. No está implementada. No se expone aquasmart ni se usan credenciales remotas
-en la demo. RA funcional, fotografías, integración remota y despliegue siguen pendientes.
+en la demo. RA funcional, integración remota y despliegue siguen pendientes; fotografías y seguimiento ya funcionan temporalmente en modo local.
 Docker permanece como mejora futura opcional.
 
 ## Colaboración y documentación

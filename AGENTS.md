@@ -25,6 +25,8 @@ Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de ge
 - Verificar que no existan archivos sensibles entre los cambios propuestos antes de recomendar un commit; no revelar valores secretos.
 - No ejecutar commits ni pushes automáticamente. El usuario los realizará manualmente mediante GitHub Desktop.
 - Esperar autorización antes de avanzar a la siguiente fase.
+- Flujo obligatorio por fase: verificar cambios y pruebas → commit manual en GitHub Desktop → publicar rama → abrir Pull Request → revisar → fusionar → actualizar main antes de iniciar otra fase. No acumular fases sin integrar; no ejecutar estos pasos remotos automáticamente.
+- Antes de iniciar una fase, comprobar main limpio y actualizado con la fase anterior integrada y crear su rama desde main; si no se cumple, detenerse e informar sin sobrescribir trabajo.
 
 
 ## Desarrollo colaborativo permanente
@@ -42,6 +44,8 @@ Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de ge
 Repositorio público: nunca guardar o imprimir credenciales, tokens, contraseñas o claves privadas. No versionar .env reales. .env.example solo contiene referencias necesarias. Nunca exponer service_role ni secretos en frontend; cualquier variable VITE_ es pública. Datos sintéticos únicamente en demostraciones. Proteger fotos y ubicaciones reales, validar entradas y aplicar permisos mínimos. Informar inmediatamente cualquier hallazgo sensible sin reproducir su valor. .gitignore no sustituye la revisión de seguridad.
 
 ## Estado y fases
+Fase 06 autorizada: reportes fotográficos y seguimiento local en `feat/incident-reporting-demo`, creada desde main limpio con fase 05 integrada (6ec7172). Escrituras solo en memoria, fuente local explícita y loopback. Fotos sintéticas temporales, validadas y sin metadatos; no versionarlas ni subirlas a servicios. Restablecer escenario conserva reportes y estados; reiniciar backend los descarta. Mantener Supabase bloqueado, sin Auth remota ni RA. Docker sigue aplazado. Conservar los estados históricos siguientes como registro.
+
 Estado vigente de fase 05: mapa Leaflet/OpenStreetMap, simulador IoT local y reglas de anomalías autorizados. Conservar dashboard, contratos y semillas. Solo se muta memoria del proceso; ejecutar un único worker. Los controles requieren modo local y acceso loopback; no conectar Supabase ni implementar Auth remota. Mantener visibles origen sintético y diferencia entre alertas históricas y generadas, sin afirmar IA entrenada o fugas confirmadas. RA queda para los compañeros y fotografías para la siguiente fase. Docker sigue aplazado. Los estados siguientes conservan el historial anterior.
 
 Estado vigente de fase 04.1: modo local y dashboard responsive autorizados, sin operaciones remotas. El aprovisionamiento PostgreSQL directo quedó bloqueado por permiso 42501 sobre log_statement, según evidencia del usuario. Conservar herramienta e historial sin quitar protecciones ni habilitar LOGIN. La estrategia siguiente autorizada conceptualmente es Data API + Auth + RLS conservando FastAPI; su implementación remota queda para la siguiente fase autorizada. Mapas, RA y fotografías siguen pendientes. Docker permanece aplazado como mejora opcional. El párrafo siguiente conserva el historial anterior.

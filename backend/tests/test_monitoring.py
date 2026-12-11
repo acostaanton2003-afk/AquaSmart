@@ -172,8 +172,8 @@ def test_direct_database_configuration_cannot_enable_remote_reading(api, monkeyp
     assert response.json() == {"detail": "Database unavailable"}
 
 
-def test_no_write_route(api):
-    assert api[0].post("/monitoring/incidents", headers=HEADERS, json={}).status_code == 405
+def test_remote_source_cannot_write_reports(api):
+    assert api[0].post("/monitoring/incidents", headers=HEADERS, json={}).status_code == 503
 
 
 def test_authorization_header_allowed_only_for_local_origin(api):
