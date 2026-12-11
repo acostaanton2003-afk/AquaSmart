@@ -1,53 +1,138 @@
 import { cleanup, render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
+import type { Overview } from './api/monitoring'
 
+const firstSensor = '40000000-0000-4000-8000-000000000011'
+const emptySensor = '40000000-0000-4000-8000-000000000033'
+const measuredAt = '2026-12-10T18:00:25Z'
+const reading = { id: 'reading-1', sensor_id: firstSensor, value: 15, measured_at: measuredAt, received_at: measuredAt, source: 'simulated' as const }
+function overview(): Overview {
+  return {
+    data_source: 'synthetic',
+    summary: { residential: { id: 'residential', name: 'Residencial de prueba' }, sectors: 1, tanks: 1,
+      sensors: 2, sensors_with_readings: 1, open_incidents: 0, active_alerts: 1, latest_measured_at: measuredAt },
+    sectors: [{ id: 'sector', name: 'Sector de prueba' }],
+    tanks: [{ id: 'tank', sector_id: 'sector', name: 'Tanque de prueba', capacity_m3: 50 }],
+    sensors: [
+      { id: firstSensor, tank_id: 'tank', name: 'Nivel', measurement_kind: 'level', flow_role: null, status: 'enabled', unit: '%', latest_reading: reading },
+      { id: emptySensor, tank_id: 'tank', name: 'Caudal de salida', measurement_kind: 'flow', flow_role: 'outlet', status: 'enabled', unit: 'L/min', latest_reading: null },
+    ],
+    alerts: [{ id: 'alert', sensor_id: firstSensor, severity: 'critical', message: 'Alerta sintética de prueba', opened_at: measuredAt, closed_at: null }],
+    incidents: [],
+  }
+}
+function response(body: unknown, source = 'local') {
+  return { ok: true, headers: new Headers({ 'X-AquaSmart-Source': source }), json: async () => body }
+}
+function mockApi(data = overview()) {
+  return vi.fn().mockImplementation(async (url: string) => {
+    if (url.endsWith('/overview')) return response(data)
+    const sensorId = url.includes(emptySensor) ? emptySensor : firstSensor
+    return response({ data_source: 'synthetic', sensor_id: sensorId, unit: sensorId === firstSensor ? '%' : 'L/min',
+      items: sensorId === firstSensor ? [reading] : [], has_more: false })
+  })
+}
 beforeEach(() => vi.stubEnv('VITE_API_BASE_URL', 'http://127.0.0.1:8000'))
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+
+it('renders API values, demo identity, levels, alerts and chart', async () => {
+  const request = mockApi()
+  vi.stubGlobal('fetch', request)
+  render(<App />)
+  expect(screen.getByText('Modo demostrativo')).toBeTruthy()
+  await screen.findByText('15%')
+  expect(screen.getByText('Alerta sintética de prueba')).toBeTruthy()
+  expect(screen.getByRole('meter', { name: 'Nivel de Tanque de prueba' }).getAttribute('aria-valuenow')).toBe('15')
+  expect(await screen.findByRole('img', { name: 'Historial de mediciones en %' })).toBeTruthy()
+  expect(request).toHaveBeenCalledWith('http://127.0.0.1:8000/monitoring/overview', expect.objectContaining({ signal: expect.any(AbortSignal) }))
 })
 
-it('renders AquaSmart and checks the backend health endpoint', async () => {
-  const request = vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({ status: 'ok' }),
+it('shows loading without fabricated metrics', () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+  render(<App />)
+  expect(screen.getByRole('status').textContent).toContain('Cargando datos')
+  expect(screen.queryByRole('meter')).toBeNull()
+})
+
+it('recovers from a failed overview when refreshing', async () => {
+  const request = mockApi().mockRejectedValueOnce(new Error('offline'))
+  vi.stubGlobal('fetch', request)
+  render(<App />)
+  expect((await screen.findByRole('alert')).textContent).toContain('No se pudieron cargar')
+  fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+  await screen.findByText('15%')
+  expect(screen.queryByText('No se pudieron cargar los datos.')).toBeNull()
+})
+
+it('keeps the previous data visible when a refresh fails', async () => {
+  const request = mockApi()
+  vi.stubGlobal('fetch', request)
+  render(<App />)
+  await screen.findByText('15%')
+  request.mockImplementation(async (url: string) => {
+    if (url.endsWith('/overview')) throw new Error('offline')
+    return response({ data_source: 'synthetic', sensor_id: firstSensor, unit: '%', items: [reading], has_more: false })
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+  await waitFor(() => expect(screen.getAllByRole('alert').some(item => item.textContent?.includes('Se conservan'))).toBe(true))
+  expect(screen.getByText('15%')).toBeTruthy()
+})
+
+it('switches the history sensor and shows a genuine empty state', async () => {
+  vi.stubGlobal('fetch', mockApi())
+  render(<App />)
+  await screen.findByRole('img', { name: 'Historial de mediciones en %' })
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sensor' }), { target: { value: emptySensor } })
+  expect(await screen.findByText('Este sensor no tiene muestras en la demostración.')).toBeTruthy()
+  expect(screen.queryByRole('img')).toBeNull()
+})
+
+it('handles a failed history independently of the overview', async () => {
+  const request = mockApi()
+  request.mockImplementation(async (url: string) => {
+    if (url.endsWith('/overview')) return response(overview())
+    throw new Error('history unavailable')
   })
   vi.stubGlobal('fetch', request)
   render(<App />)
-  expect(screen.getByText('AquaSmart')).toBeTruthy()
-  await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain('Backend conectado'),
-  )
-  expect(request).toHaveBeenCalledWith(
-    'http://127.0.0.1:8000/health',
-    expect.objectContaining({ signal: expect.any(AbortSignal) }),
-  )
+  expect((await screen.findByRole('alert')).textContent).toContain('No se pudo cargar el historial')
+  expect(screen.getByText('15%')).toBeTruthy()
 })
 
-it('shows a failure and allows retrying', async () => {
-  const request = vi.fn()
-    .mockRejectedValueOnce(new Error('offline'))
-    .mockResolvedValue({ ok: true, json: async () => ({ status: 'ok' }) })
-  vi.stubGlobal('fetch', request)
+it('renders empty sections without inventing measurements', async () => {
+  const data = overview()
+  data.tanks = []; data.sensors = []; data.alerts = []; data.incidents = []
+  data.summary.tanks = 0; data.summary.sensors = 0; data.summary.active_alerts = 0
+  vi.stubGlobal('fetch', mockApi(data))
   render(<App />)
-  await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain('Backend no disponible'),
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Comprobar conexión' }))
-  await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain('Backend conectado'),
-  )
+  await screen.findByText('No hay tanques registrados.')
+  expect(screen.getByText('No hay sensores registrados.')).toBeTruthy()
+  expect(screen.getByText('No hay alertas activas.')).toBeTruthy()
+  expect(screen.getByText('No hay incidentes registrados.')).toBeTruthy()
 })
 
-it('rejects an invalid health response', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({ status: 'failed' }),
-  }))
+it('rejects malformed or nonlocal responses', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(overview(), 'remote')))
   render(<App />)
-  await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toContain('Backend no disponible'),
-  )
+  expect((await screen.findByRole('alert')).textContent).toContain('No se pudieron cargar')
+  expect(screen.queryByRole('meter')).toBeNull()
+})
+
+it('rejects a malformed overview contract', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ summary: {} })))
+  render(<App />)
+  await screen.findByRole('alert')
+  expect(screen.queryByRole('meter')).toBeNull()
+})
+
+it('opens and closes the mobile navigation', async () => {
+  vi.stubGlobal('fetch', mockApi())
+  render(<App />)
+  await screen.findByText('15%')
+  const menu = screen.getByRole('button', { name: 'Abrir navegación' })
+  fireEvent.click(menu)
+  expect(menu.getAttribute('aria-expanded')).toBe('true')
+  fireEvent.click(screen.getByRole('link', { name: 'Sensores' }))
+  expect(menu.getAttribute('aria-expanded')).toBe('false')
 })

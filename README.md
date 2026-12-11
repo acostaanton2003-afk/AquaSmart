@@ -1,98 +1,151 @@
 # AquaSmart
 
-Prototipo académico de gestión inteligente del recurso hídrico de Tecnologías Emergentes, CEUTEC Honduras, para una residencial ficticia en San Pedro Sula. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 04.1: dashboard local funcional**, con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
 
-## Alcance y estado
-La aplicación incluye FastAPI GET /health y React/TypeScript/Vite con indicador de conexión. La validación PostgreSQL en Supabase y la carga de 76 registros sintéticos se cerraron con resultados proporcionados por el usuario: migraciones aplicadas, 60 pruebas de integridad y 9 de reproducibilidad aprobadas. Codex no obtuvo esta evidencia mediante una conexión independiente.
+Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
-El registro completo, Run ID, inventario y límites están en [cierre de validación](documentation/09_supabase_setup.md). Las 15 pruebas locales del generador se distinguen de las 69 comprobaciones manuales en Supabase. La fase 03.1 implementa localmente el conector PostgreSQL y API de lectura protegida; la conexión real y el SQL del rol permanecen pendientes de autorización y ejecución. Auth, Storage y concurrencia siguen pendientes.
+**Todo el contenido es sintético e histórico.** No hay sensores conectados, detección en vivo ni integración oficial con Aguas de San Pedro. No se implementan todavía mapas, RA, fotografías o autenticación remota.
 
-Pendientes: dashboard, mapa interactivo, reportes y fotografías funcionales, sensores e infraestructura simulados, alertas por reglas explicables y realidad aumentada funcional prioritaria. No se presenta un modelo de ML entrenado. No hay integración oficial con Aguas de San Pedro ni control de equipos reales.
+## Clonar e instalar
 
-## Herramientas verificadas en Windows
-Python 3.13.7, Node.js 24.13.0 y Git 2.53.0.windows.1. npm informó 11.6.2 en el entorno restringido y 11.10.0 al instalar fuera de él. No se actualizaron herramientas globales ni PATH. Las versiones exactas de paquetes están en frontend/package.json, frontend/package-lock.json y backend/requirements-dev.txt.
+Clonar con GitHub Desktop, abrir en VS Code y trabajar desde la raíz del repositorio.
+Requisitos: Python 3.13, Node.js >=24.13 y <25, npm y Git. Los compañeros no necesitan Supabase, PostgreSQL, certificados ni credenciales administrativas. Docker está aplazado.
 
-Python ya existía en %LOCALAPPDATA%\Programs\Python\Python313\python.exe, aunque no estaba en PATH. Los comandos siguientes se ejecutan desde la raíz del repositorio en PowerShell; en otra computadora sustituir la ruta por su Python 3.13 instalado.
+En PowerShell:
 
-## Instalación reproducible
-```powershell
-& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" -m venv backend/.venv
+~~~powershell
+py -3.13 -m venv backend/.venv
 .\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
 Set-Location frontend
 npm.cmd ci
 Set-Location ..
 if (-not (Test-Path frontend/.env.local)) {
-  Copy-Item .env.example frontend/.env.local
+    Copy-Item .env.example frontend/.env.local
 }
-```
+~~~
 
-Copiar la plantilla solo si frontend/.env.local no existe; preservar configuración local propia. El archivo generado se excluye de Git. VITE_API_BASE_URL es público y solo configura la URL del backend. Reiniciar Vite tras modificarlo. No se requiere activar .venv ni cambiar la política de ejecución de PowerShell.
+Si no está disponible el lanzador py, usar un comando Python 3.13 instalado, por ejemplo python -m venv backend/.venv, después de comprobar su versión. No copiar rutas personales de otra computadora. Las versiones de paquetes están fijadas en requirements-dev.txt y package-lock.json. No se añadieron dependencias en esta fase.
 
-## Ejecución
+VITE_API_BASE_URL es una URL pública de FastAPI. La plantilla usa http://127.0.0.1:8000.
+No poner contraseñas, tokens o claves de Supabase en variables VITE_.
+No sobrescribir un .env.local existente; revisar privadamente la URL y reiniciar Vite si cambia.
+
+## Iniciar en modo local
+
 Terminal 1, desde la raíz:
-```powershell
-Set-Location backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+
+~~~powershell
+$env:AQUASMART_DATA_SOURCE = 'local'
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+~~~
 
 Terminal 2, desde la raíz:
-```powershell
+
+~~~powershell
 Set-Location frontend
 npm.cmd run dev
-```
+~~~
 
-Abrir http://127.0.0.1:5173. El indicador consulta http://127.0.0.1:8000/health y permite reintentar. Si no hay respuesta en cinco segundos, muestra indisponibilidad. Detener cada servidor con Ctrl+C. Vite exige el puerto 5173 para no desviarse de los orígenes CORS autorizados: http://127.0.0.1:5173 y http://localhost:5173. CORS permite GET y el header Authorization desde los dos orígenes locales, sin cookies de credenciales.
+Abrir **http://127.0.0.1:5173**. Detener cada servidor con Ctrl+C.
 
-Comprobación independiente:
-```powershell
+No hace falta activar .venv, crear backend/.env ni cambiar la política de PowerShell.
+El backend lee variables del proceso; no carga .env automáticamente. backend/.env.example
+documenta la selección de fuente y conserva referencias históricas del conector bloqueado.
+
+Solo el valor exacto AQUASMART_DATA_SOURCE=local habilita la demo sin autenticación.
+Sin selección, el acceso está deshabilitado. data_api, postgres y valores desconocidos
+no activan una fuente ni abren conexiones. AQUASMART_DB_ENABLED no habilita el conector
+histórico desde las rutas. Escuchar únicamente en 127.0.0.1 durante el desarrollo local.
+
+## Cómo funcionan los datos
+
+FastAPI lee database/seeds/001_demo_data.sql mediante un adaptador limitado de SQLite
+en memoria, incluido en Python. Reutiliza las 76 filas y los dos efectos de triggers
+necesarios para proyectar el historial de incidentes. No copia valores a JSON ni crea
+archivos de base de datos. No ejecuta migraciones PostgreSQL ni certifica sus restricciones.
+
+Las respuestas respetan los modelos públicos: 70 filas legibles, con seis eventos privados
+excluidos. /overview devuelve ocho últimas lecturas; los historiales reúnen las 48 muestras.
+Los datos se cargan una vez por proceso: reiniciar FastAPI después de modificar la semilla.
+
+El servicio calcula el resumen existente y Pydantic define la respuesta. React consulta
+/monitoring/overview y /monitoring/sensors/{sensor_id}/readings. El header
+X-AquaSmart-Source: local identifica la fuente; el dashboard rechaza una fuente diferente.
+El gráfico SVG no necesita bibliotecas adicionales y permite consultar los valores en tabla.
+
+Comprobaciones manuales:
+
+~~~powershell
 Invoke-RestMethod http://127.0.0.1:8000/health
-```
-Respuesta esperada: status = ok. Este endpoint comprueba el proceso API, no servicios externos.
+Invoke-RestMethod http://127.0.0.1:8000/monitoring/overview
+~~~
 
-## Pruebas y build
+Se esperan tres tanques, nueve sensores, ocho con muestras, tres alertas activas y dos
+incidentes no resueltos. Los niveles finales son 15%, 65% y 65%, según la semilla.
+Actualizar vuelve a consultar; no genera nuevos datos. /health solo comprueba el proceso.
+En modo local, /monitoring/database-health comprueba la fuente de fixtures, no Supabase.
+
+## Pruebas y compilación
+
 Desde la raíz:
-```powershell
-Set-Location backend
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m pip check
-Set-Location ../frontend
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider backend/tests
+Set-Location frontend
 npm.cmd test
 npm.cmd run build
-```
+~~~
 
-La prueba de integración real requiere ambos servidores iniciados y frontend/.env.local configurado:
-```powershell
-# Desde frontend/
+La integración de React con FastAPI requiere el backend local iniciado. Desde frontend/:
+
+~~~powershell
 $env:VITE_LIVE_TEST = 'true'
 npm.cmd test
 Remove-Item Env:VITE_LIVE_TEST
-```
-Sin esa variable, la prueba de integración se omite y las tres pruebas unitarias no requieren servidor. No confundir las pruebas con fetch simulado con la integración real.
+~~~
 
-Verificación de fase 01: backend 3 pruebas aprobadas; frontend 4 aprobadas con integración real; build correcto; pip check correcto; npm audit durante instalación sin vulnerabilidades reportadas. No hubo inspección visual: el runtime del navegador integrado falló al iniciar. Starlette advierte sobre el cliente HTTPX de pruebas; jsdom 26.1.0 evita incompatibilidad con Node instalado, aunque una dependencia transitiva avisa de obsolescencia. No bloquean estas verificaciones.
+Sin VITE_LIVE_TEST la integración se omite explícitamente. Los tests unitarios usan
+respuestas simuladas; la integración utiliza fetch real contra FastAPI, sin Supabase.
 
-## Documentación
-- [Alcance](documentation/01_project_scope.md)
-- [Requisitos](documentation/02_requirements.md)
-- [Arquitectura](documentation/03_architecture.md)
-- [Hoja de ruta](documentation/04_development_roadmap.md)
-- [Seguridad](documentation/05_security_guidelines.md)
-- [Entorno y verificación de fase 01](documentation/06_local_development.md)
-- [Guía de comprensión del código y revisión visual manual](documentation/07_codebase_guide.md)
-- [Diseño del modelo de datos — fase 02.1](documentation/08_database_design.md)
-- [SQL, semillas y pruebas de integridad — fase 02.2](database/README.md)
-- [Cierre de validación PostgreSQL, evidencia y ejecutor — fase 02.3.2](documentation/09_supabase_setup.md)
-- [API de monitoreo, configuración privada y pasos manuales — fase 03.1](documentation/10_monitoring_api.md)
+Resultados y limitaciones de revisión visual: [guía del código](documentation/07_codebase_guide.md).
+La advertencia previa de Starlette/HTTPX no se resuelve instalando dependencias adicionales.
+
+## Verificación visual manual
+
+1. Abrir el dashboard con ambos servidores activos; comprobar identidad AquaSmart y aviso demostrativo.
+2. Revisar escritorio (1440 px), tablet (768 px) y teléfono (390 y 360 px) en las herramientas del navegador.
+3. En móvil, abrir/cerrar navegación y entrar a Tanques, Sensores, Alertas e Incidentes.
+4. Cambiar el selector del gráfico a nivel, caudal y al sensor del Tanque Demo 3 sin muestras.
+5. Abrir Ver valores de las muestras y comprobar unidades y horas de Honduras.
+6. Pulsar Actualizar: los valores históricos se conservan porque no hay simulación en vivo.
+7. Detener FastAPI y pulsar Actualizar: debe aparecer un error y conservarse el último resumen.
+8. Reiniciar FastAPI y actualizar; comprobar recuperación y navegación con teclado/foco visible.
+9. Revisar que solo la tabla pueda desplazarse horizontalmente en pantallas estrechas.
+
+## Estado remoto y siguientes funcionalidades
+
+El usuario confirmó migraciones y 76 registros en Supabase, además de conexión administrativa
+autenticada con TLS. El aprovisionamiento del rol dedicado quedó **bloqueado por SQLSTATE
+42501 al cambiar log_statement**. Conservar herramienta, protecciones e historial; no ejecutar
+nuevos intentos ni habilitar LOGIN como parte de esta fase.
+
+La siguiente integración será FastAPI → Data API con Auth y RLS, después de su autorización
+específica. No está implementada. No se expone aquasmart ni se usan credenciales remotas
+en la demo. Mapas, RA funcional, fotografías, simulación IoT y despliegue siguen pendientes.
+Docker permanece como mejora futura opcional.
+
+## Colaboración y documentación
+
+Usar ramas independientes y Pull Requests revisados; cada agente debe leer AGENTS.md y
+las guías pertinentes antes de modificar código. No versionar .env reales, certificados
+personales, entornos ni resultados de build. El usuario realiza commits en GitHub Desktop;
+los agentes no ejecutan commits ni pushes automáticamente.
+
 - [Reglas permanentes](AGENTS.md)
-
-Ejecutor registrado en 7375f93. Fase 02.3.2 cerrada con validación/carga manuales reportadas por el usuario. Las fuentes SQL y confirmaciones locales permanecen intactas y bloqueadas. La demo ya contiene datos: no repetir instaladores, pruebas o carga inicial ni borrar datos para superar guardas.
-
-Fase 03.1 preparada localmente: [API de monitoreo y preparación manual](documentation/10_monitoring_api.md). Incluye Psycopg 3, respuestas tipadas, consultas parametrizadas y pruebas sin Supabase. El SQL independiente del rol está bloqueado y la conexión deshabilitada por defecto. No se implementó el dashboard ni se realizaron operaciones remotas.
-
-## Trabajo con Git
-Antes y después de cada etapa, revisar el estado de Git. Al cerrar una etapa verificada, registrar sus cambios antes de acumular otra fase. El usuario realiza los commits manualmente en GitHub Desktop; el agente no ejecuta commits ni pushes automáticamente.
-
-Cada recomendación incluye el alcance, un Summary exacto en inglés con Conventional Commits y una Description exacta en español, tras revisar archivos sensibles. Ver la política completa en AGENTS.md.
-
-## Fase 01.1
-Organización y legibilidad del frontend, actualización del estado de Git y política permanente de commits. Sin cambios de comportamiento ni dependencias nuevas. El informe y las verificaciones se registran en [Entorno local](documentation/06_local_development.md).
+- [Roadmap y autorizaciones](documentation/04_development_roadmap.md)
+- [Guía del código y flujo actual](documentation/07_codebase_guide.md)
+- [Modelo de datos](documentation/08_database_design.md)
+- [Semillas y migraciones](database/README.md)
+- [Evidencia de validación remota](documentation/09_supabase_setup.md)
+- [Contratos de monitoreo e historial administrativo](documentation/10_monitoring_api.md)
+- [Arquitectura e historial de decisiones](documentation/03_architecture.md)

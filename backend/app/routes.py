@@ -1,16 +1,15 @@
 """Protected local monitoring API; /health remains independent."""
 import os
+import sqlite3
 from secrets import compare_digest
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, model_validator
 
-from app.config import ConfigurationError, DatabaseSettings
-from app.database import DatabaseUnavailable, read_connection
-from app.repository import MonitoringRepository
+from app.local_repository import LocalMonitoringRepository
 from app.schemas import Alert, DatabaseHealth, History, Incident, MapPoint, Overview, Sector, Sensor, Summary, Tank
 from app.service import MonitoringService, ResourceNotFound
 
@@ -18,6 +17,12 @@ bearer = HTTPBearer(auto_error=False)
 
 
 def require_monitoring_access(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
+    source = os.environ.get("AQUASMART_DATA_SOURCE", "disabled")
+    if source == "local":
+        return
+    if source != "disabled":
+        # Auth + Data API is a later phase. Never reuse the demo bypass remotely.
+        raise HTTPException(503, "Remote monitoring unavailable")
     expected = os.environ.get("AQUASMART_MONITORING_TOKEN", "")
     if len(expected) < 32 or not expected.isascii() or expected.startswith("REPLACE_"):
         raise HTTPException(503, "Monitoring unavailable")
@@ -28,16 +33,18 @@ def require_monitoring_access(credentials: Annotated[HTTPAuthorizationCredential
 router = APIRouter(prefix="/monitoring", tags=["monitoring"], dependencies=[Depends(require_monitoring_access)])
 
 
-def get_repository():
+def get_repository(response: Response):
+    if os.environ.get("AQUASMART_DATA_SOURCE", "disabled") != "local":
+        raise HTTPException(503, "Database unavailable")
     try:
-        settings = DatabaseSettings.from_environment()
-        with read_connection(settings) as connection:
-            yield MonitoringRepository(connection)
-    except (ConfigurationError, DatabaseUnavailable):
-        raise HTTPException(503, "Database unavailable") from None
+        repository = LocalMonitoringRepository()
+    except (ValueError, OSError, sqlite3.Error):
+        raise HTTPException(503, "Local demo unavailable") from None
+    response.headers["X-AquaSmart-Source"] = "local"
+    yield repository
 
 
-def get_service(repository: Annotated[MonitoringRepository, Depends(get_repository)]):
+def get_service(repository: Annotated[LocalMonitoringRepository, Depends(get_repository)]):
     return MonitoringService(repository)
 
 
@@ -116,6 +123,6 @@ def history(sensor_id: UUID, parameters: Annotated[HistoryParameters, Query()], 
 
 
 @router.get("/database-health", response_model=DatabaseHealth)
-def database_health(repository: Annotated[MonitoringRepository, Depends(get_repository)]):
+def database_health(repository: Annotated[LocalMonitoringRepository, Depends(get_repository)]):
     repository.ping()
     return DatabaseHealth(status="ok")

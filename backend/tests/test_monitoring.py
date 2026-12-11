@@ -63,6 +63,7 @@ def api(monkeypatch):
     from app import database as database_module
     monkeypatch.setattr(database_module.psycopg, "connect", lambda **kwargs: pytest.fail("Remote connection forbidden"))
     monkeypatch.setenv("AQUASMART_MONITORING_TOKEN", TOKEN)
+    monkeypatch.setenv("AQUASMART_DATA_SOURCE", "disabled")
     repository = FakeRepository()
     app.dependency_overrides[get_repository] = lambda: repository
     with TestClient(app) as client:
@@ -159,14 +160,12 @@ def test_disabled_database_does_not_connect_or_leak(api, monkeypatch):
     assert api[0].get("/health").json() == {"status": "ok"}
 
 
-def test_driver_error_is_sanitized(api, monkeypatch):
+def test_direct_database_configuration_cannot_enable_remote_reading(api, monkeypatch):
     from app import database as database_module
-    import psycopg
-    from app.config import DatabaseSettings
     app.dependency_overrides.clear()
-    monkeypatch.setattr(DatabaseSettings, "from_environment", lambda: DatabaseSettings("host", 5432, "reader", "private", "ca"))
+    monkeypatch.setenv("AQUASMART_DB_ENABLED", "true")
     def fail(**kwargs):
-        raise psycopg.OperationalError("password=do-not-display host=private")
+        pytest.fail("Direct database connector is blocked")
     monkeypatch.setattr(database_module.psycopg, "connect", fail)
     response = api[0].get("/monitoring/database-health", headers=HEADERS)
     assert response.status_code == 503

@@ -12,6 +12,7 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["Authorization"],
     allow_credentials=False,
+    expose_headers=["X-AquaSmart-Source"],
 )
 app.include_router(router)
 

@@ -1,5 +1,27 @@
 # API de monitoreo — fase 03.1
 
+## Estado vigente: fase 04.1 local
+
+El dashboard y el repositorio local están implementados. Seleccionar explícitamente
+AQUASMART_DATA_SOURCE=local para usar la semilla original en memoria sin Supabase,
+contraseñas, certificados o token de monitoreo. Los contratos públicos siguen vigentes;
+X-AquaSmart-Source: local identifica la fuente y se expone por CORS al frontend.
+/monitoring/database-health verifica fixtures locales, no la disponibilidad de Supabase.
+La aplicación sigue siendo de solo lectura y los seis incident_events no se publican.
+Para instalación y ejecución, seguir el [README](../README.md).
+
+El usuario confirmó que la conexión administrativa, TLS, marcador y rol pasaban las guardas.
+El cambio de contraseña se detuvo en registros-aplicacion, ajuste log_statement, SQLSTATE
+42501. El aprovisionamiento directo queda bloqueado por permisos del proveedor. No continuar
+con ese procedimiento ni quitar protecciones. La herramienta y el texto histórico de abajo
+se conservan como evidencia, no como el siguiente procedimiento recomendado.
+
+La futura fuente Data API requiere Auth y RLS propios antes de exponer datos. No está
+implementada en 04.1: cualquier selección distinta de local bloquea el acceso a datos.
+El conector Psycopg anterior permanece en el repositorio, sin invocarse desde las rutas.
+No se habilitó LOGIN, modificó SQL validado ni ejecutó operación remota en esta fase.
+Docker sigue aplazado. Los apartados siguientes describen el historial anterior.
+
 ## Estado y alcance
 
 Implementación local preparada y probada con dobles de prueba. **No se ejecutó SQL remoto ni se validó una conexión real a Supabase en esta fase.** La validación anterior de 69 comprobaciones y 76 registros fue proporcionada por el usuario; se conserva en [09_supabase_setup.md](09_supabase_setup.md). No se reutilizan esos resultados como prueba de esta integración.

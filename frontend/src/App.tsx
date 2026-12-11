@@ -1,75 +1,75 @@
 import { useEffect, useState } from 'react'
-import { checkHealth } from './api/health'
+import { fetchOverview, type Overview } from './api/monitoring'
+import { Dashboard } from './components/Dashboard'
+import { Icon, type IconName } from './components/Icon'
 
-type ConnectionStatus = 'checking' | 'connected' | 'unavailable'
-const messages: Record<ConnectionStatus, string> = {
-  checking: 'Comprobando conexión…',
-  connected: 'Backend conectado',
-  unavailable: 'Backend no disponible. Revisa su ejecución y la URL configurada.',
-}
+const navigation: { id: string; label: string; icon: IconName }[] = [
+  { id: 'overview', label: 'Visión general', icon: 'overview' },
+  { id: 'tanks', label: 'Tanques', icon: 'tank' },
+  { id: 'sensors', label: 'Sensores', icon: 'sensor' },
+  { id: 'alerts', label: 'Alertas', icon: 'alert' },
+  { id: 'incidents', label: 'Incidentes', icon: 'incident' },
+]
 
 export default function App() {
-  const [status, setStatus] = useState<ConnectionStatus>('checking')
+  const [data, setData] = useState<Overview | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
-
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [active, setActive] = useState('overview')
   useEffect(() => {
     const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
-    let active = true
-    setStatus('checking')
-    checkHealth(controller.signal)
-      .then(() => {
-        if (active) {
-          setStatus('connected')
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setStatus('unavailable')
-        }
-      })
-      .finally(() => window.clearTimeout(timeout))
-    return () => {
-      active = false
-      controller.abort()
-      window.clearTimeout(timeout)
-    }
+    const timeout = window.setTimeout(() => controller.abort(), 8000)
+    let current = true
+    setLoading(true)
+    setError(false)
+    fetchOverview(controller.signal).then(result => { if (current) setData(result) })
+      .catch(() => { if (current) setError(true) })
+      .finally(() => { window.clearTimeout(timeout); if (current) setLoading(false) })
+    return () => { current = false; controller.abort(); window.clearTimeout(timeout) }
   }, [attempt])
-
-  return (
-    <main className="shell">
-      <header>
-        <span className="brand-mark" aria-hidden="true">≈</span>
-        <span>AquaSmart</span>
-      </header>
-      <section className="intro" aria-labelledby="title">
-        <p className="eyebrow">TECNOLOGÍAS EMERGENTES · CEUTEC HONDURAS</p>
-        <h1 id="title">El agua nos conecta.</h1>
-        <p className="description">
-          AquaSmart es un prototipo académico de gestión inteligente del recurso
-          hídrico para una residencial ficticia en San Pedro Sula.
-        </p>
-        <p className="notice">
-          Infraestructura y sensores simulados. Sin integración oficial con Aguas
-          de San Pedro.
-        </p>
-        <div className="connection">
-          <p role="status" className={status}>
-            <span aria-hidden="true" className="dot" />
-            {messages[status]}
-          </p>
-          <button
-            onClick={() => setAttempt(value => value + 1)}
-            disabled={status === 'checking'}
-          >
-            Comprobar conexión
-          </button>
-        </div>
-      </section>
-      <footer>
-        Fase 01 · Entorno y estructura base. Dashboard, mapa, reportes y realidad
-        aumentada pendientes.
-      </footer>
-    </main>
-  )
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false) }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [menuOpen])
+  return <div className="app-layout">
+    <a className="skip-link" href="#main">Saltar al contenido</a>
+    {menuOpen && <button className="nav-overlay" aria-label="Cerrar navegación" onClick={() => setMenuOpen(false)} />}
+    <aside id="navigation" className={`sidebar ${menuOpen ? 'is-open' : ''}`}>
+      <a href="#overview" className="brand" onClick={() => setMenuOpen(false)}><span className="brand-mark"><Icon name="drop" /></span>
+        <span>Aqua<span className="brand-light">Smart</span><small>GESTIÓN DEL AGUA</small></span></a>
+      <p className="nav-caption">ESPACIO DE TRABAJO</p>
+      <nav aria-label="Navegación principal">{navigation.map(item => <a key={item.id} href={`#${item.id}`}
+        className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined}
+        onClick={() => { setActive(item.id); setMenuOpen(false) }}><Icon name={item.icon} />{item.label}
+        {active === item.id && <span className="nav-active-dot" />}</a>)}</nav>
+      <div className="sidebar-bottom"><span className="local-dot" /> ENTORNO LOCAL
+        <p>Un proyecto para cuidar<br />cada gota.</p><small>CEUTEC · Honduras<br />Prototipo académico</small></div>
+    </aside>
+    <div className="workspace">
+      <header className="topbar"><div className="topbar-left"><button className="menu-toggle" aria-label="Abrir navegación"
+        aria-controls="navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Icon name="menu" /></button>
+        <span className="residential-mark"><Icon name="tank" /></span><span>{data?.summary.residential.name ?? 'Espacio demostrativo'}<small>San Pedro Sula, Honduras · Ubicación ficticia</small></span></div>
+        <span className="demo-pill"><span /> Modo demostrativo</span></header>
+      <main id="main">
+        <section id="overview" className="page-heading"><div><p className="eyebrow">MONITOREO HÍDRICO RESIDENCIAL</p>
+          <h1>Visión general<span>.</span></h1><p>Una mirada clara al agua de tu comunidad.</p></div>
+          <button className="refresh-button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>
+            <Icon name="refresh" />{loading ? 'Actualizando…' : 'Actualizar'}</button></section>
+        <div className="demo-notice"><Icon name="drop" /><p><strong>Datos sintéticos, propósito real.</strong> Esta demostración usa escenarios históricos fijos.
+          No hay sensores conectados ni integración oficial con Aguas de San Pedro.</p><span>SOLO LECTURA</span></div>
+        {error && <div role="alert" className="error-banner">No se pudieron cargar los datos. Comprueba que FastAPI esté iniciado con AQUASMART_DATA_SOURCE=local y pulsa Actualizar.
+          {data && ' Se conservan los últimos datos cargados.'}</div>}
+        {loading && !data && <div role="status" className="loading-state"><div className="skeleton-row">{[0, 1, 2, 3].map(index => <div key={index} />)}</div>
+          <p>Cargando datos de AquaSmart…</p></div>}
+        {data && <Dashboard data={data} refreshKey={attempt} />}
+        <footer className="page-footer"><span>AquaSmart · Tecnología para un recurso esencial.</span><span>
+          {data?.summary.latest_measured_at ? `Última lectura: ${new Intl.DateTimeFormat('es-HN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'America/Tegucigalpa' }).format(new Date(data.summary.latest_measured_at))} · Honduras` : 'Sin fecha de lectura disponible'}
+        </span></footer>
+      </main>
+    </div>
+  </div>
 }

@@ -12,8 +12,9 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 02.3.2: validación PostgreSQL | Validación y carga manuales completadas según evidencia del usuario | Cierre registrado; siguiente conexión de lectura solo propuesta, sin implementar |
 | 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
 | 03.1: API de monitoreo | Conector y endpoints de lectura preparados localmente | Pruebas simuladas aprobadas; rol SQL bloqueado e integración remota pendiente |
-| 03.2: conexión real de lectura (en curso) | Rol dedicado, preparación segura de contraseña e integración FastAPI/Supabase | TLS verificado, endpoints y permisos comprobados con evidencia real; mantener separados los resultados simulados |
-| 03: frontend (posterior) | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
+| 03.2: PostgreSQL directo (bloqueado) | Herramienta conservada; conexión administrativa con TLS confirmada por el usuario | Bloqueo 42501 sobre log_statement; no eliminar protecciones ni habilitar LOGIN |
+| 04.1: modo local y dashboard | Reutilización de semillas y dashboard React responsive consumiendo FastAPI | Colaboración sin credenciales, pruebas backend/frontend/integración y build; revisión visual manual pendiente si falla el navegador |
+| 04.2: Data API, Auth y RLS (siguiente) | Lectura remota con FastAPI y usuarios de aplicación | Nueva autorización, políticas y permisos mínimos comprobados antes de exponer datos; sin credenciales administrativas en la aplicación |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
 | 05: IoT simulado y alertas | Escenarios reproducibles y reglas | Casos normales, límites, desconexión y consumo probados |
 | 06: RA | RA funcional prioritaria; alternativa gratuita si AR.js falla | Un marcador en teléfono acordado, con ficha alternativa y limitaciones documentadas |
@@ -38,13 +39,14 @@ El trabajo ordinario de los colaboradores no requerirá credenciales administrat
 Prever datos simulados locales sin credenciales y acceso a Supabase opcional/configurable,
 deshabilitado por defecto, con guardas y permisos para proteger la base compartida.
 No ejecutar operaciones administrativas remotas automáticamente durante instalación,
-arranque o pruebas. El modo local colaborativo y su incorporación reproducible están
-pendientes: se documenta el requisito ahora, sin implementarlos ni abrir una fase documental.
+arranque o pruebas. El modo local colaborativo está implementado en 04.1 con las semillas
+existentes y selección explícita de fuente; seguir los comandos reproducibles del README.
 Docker permanece aplazado como mejora futura opcional.
 
-Prioridad inmediata: diagnosticar el bloqueo de conexión de 03.2, verificar FastAPI con
-lectura real y continuar con el dashboard responsive cuando se autorice. El diagnóstico
-de la herramienta administrativa no habilita LOGIN ni demuestra todavía integración real.
+Orden autorizado: primero modo local y dashboard funcional de 04.1; después integración
+Data API con Auth y RLS, cuando se autorice su implementación. No prolongar el
+aprovisionamiento directo bloqueado ni abrir otra etapa exclusivamente documental.
+El dashboard local no demuestra integración con Supabase ni conexión a sensores reales.
 
 ## Cierre de fase 00
 Preparados los documentos; no hay dependencias instaladas, servicios configurados ni funcionalidades implementadas. Siguiente recomendación: autorizar únicamente fase 01. Antes de avanzar, revisar el MVP propuesto y registrar cualquier ajuste de alcance.

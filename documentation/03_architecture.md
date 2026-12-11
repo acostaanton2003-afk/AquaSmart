@@ -1,4 +1,24 @@
 # Arquitectura y decisiones
+
+## Decisión vigente de fase 04.1
+
+El monolito modular conserva React/TypeScript/Vite y FastAPI. El dashboard consume los
+contratos de monitoreo mediante HTTP local; LocalMonitoringRepository obtiene sus filas
+de la semilla SQL existente, adaptada a SQLite en memoria con la biblioteca estándar.
+El servicio y los modelos Pydantic siguen separados del origen de datos. No se añade ORM,
+base persistente local ni biblioteca de gráficos. La UI usa SVG y una tabla de muestras.
+
+Solo AQUASMART_DATA_SOURCE=local habilita datos sintéticos sin autenticación. La fuente
+remota permanece bloqueada. El conector PostgreSQL directo y su herramienta se conservan
+como historial: el aprovisionamiento falló por permisos sobre log_statement según el usuario.
+La siguiente fuente será Data API + Auth + RLS, sin credenciales administrativas en la
+aplicación y con autorización específica antes de cualquier operación remota.
+Docker sigue aplazado. El flujo y responsabilidades actuales están en
+[07_codebase_guide.md](07_codebase_guide.md). Las propuestas anteriores de abajo se conservan
+como historial y no sustituyen este orden de implementación.
+
+## Estado anterior a 04.1
+
 Estado: FastAPI /health y React/Vite conservan su comportamiento. La fase 03.1 implementa localmente conector PostgreSQL y API de monitoreo; integración real pendiente. Procedimiento y contratos en [10_monitoring_api.md](10_monitoring_api.md). Las migraciones, validación y carga demostrativa en Supabase fueron ejecutadas manualmente y reportadas por el usuario; Codex no obtuvo evidencia mediante conexión independiente. Registro en [09_supabase_setup.md](09_supabase_setup.md). Integración de persistencia y negocio pendientes.
 
 ## Flujo y módulos
