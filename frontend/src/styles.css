@@ -7,6 +7,8 @@
   --muted: #6d8294;
   --line: #e7edf3;
   --blue: #1289d4;
+  --module-accent: #28658c;
+  --module-tint: #edf5fb;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -49,10 +51,12 @@ small { font-size: 11px; }
 .sidebar nav { display: flex; flex-direction: column; gap: 7px; }
 .sidebar nav a { display: flex; gap: 12px; align-items: center; font-size: 13px; padding: 13px 12px; border-radius: 7px; transition: background .15s; }
 .sidebar nav a:hover { background: #ffffff0a; }
-.sidebar nav a.active { background: #ffffff10; color: white; }
-.sidebar nav a.active .icon { color: #52c6fa; }
+.sidebar nav a.active { background:#20577b; box-shadow:inset 4px 0 #74d1f4; color:#fff; font-weight:650; }
+.sidebar nav a.active .icon { color:#b6e7fa; }
 .sidebar nav .icon { width: 19px; height: 19px; }
 .nav-active-dot { width: 5px; height: 5px; background: #63ccf5; border-radius: 50%; margin-left: auto; }
+.sidebar nav a.active .nav-active-dot { background:#b6e7fa; width:7px; height:7px; }
+.sidebar nav a:focus-visible { outline-color:#b6e7fa; }
 .sidebar-bottom { margin-top: auto; padding: 28px 12px 0; border-top: 1px solid #ffffff10; font-size: 9px; letter-spacing: 1.3px; color: #8fb3cf; }
 .local-dot { display: inline-block; width: 5px; height: 5px; background: #5fcac6; border-radius: 50%; margin-right: 6px; }
 .sidebar-bottom p { font-size: 18px; line-height: 1.5; color: #dae7ef; letter-spacing: -.4px; margin: 18px 0 22px; }
@@ -427,4 +431,45 @@ section[id] { scroll-margin-top: 20px; }
 @media (max-width:720px) {
   .simulation-actions { width:100%; }.simulation-actions button { flex:1 1 130px; }
   .report-grid { padding:4px 18px 22px; }.report-panel > .panel-note { margin:0 18px 16px; }
+}
+
+/* Module identity is separate from operational status colors (critical/warning/resolved). */
+.module-simulation { --module-accent:#5c6292; --module-tint:#f1f2f9; }
+.module-map { --module-accent:#316f73; --module-tint:#edf6f5; }
+.module-sensors { --module-accent:#326e87; --module-tint:#eef6fa; }
+.module-alerts { --module-accent:#88682e; --module-tint:#fbf6ec; }
+.module-incidents { --module-accent:#596786; --module-tint:#f1f3f8; }
+.module-section { border:1px solid var(--line); border-top:3px solid var(--module-accent); border-radius:14px; overflow:hidden; min-width:0; background:white; }
+.module-section .module-heading { padding:22px 24px; background:var(--module-tint); border-bottom:1px solid var(--line); flex-wrap:wrap; gap:18px; margin-bottom:20px; }
+.module-heading-main { display:flex; align-items:flex-start; gap:14px; min-width:0; flex:1 1 240px; }
+.module-heading-copy { min-width:0; }
+.module-symbol { display:grid; place-items:center; width:42px; height:42px; flex:0 0 42px; border:1px solid currentColor; border-radius:10px; color:var(--module-accent); background:#ffffffb3; }
+.module-symbol .icon { width:23px; height:23px; }
+.module-heading .eyebrow { color:var(--module-accent); font-size:10px; line-height:1.6; letter-spacing:1px; margin-bottom:5px; }
+.module-heading h2 { color:var(--navy); font-size:20px; line-height:1.35; letter-spacing:-.3px; }
+.module-heading .module-description { color:#4c6579; font-size:13px; line-height:1.65; margin-top:7px; }
+.module-heading-controls { min-width:0; max-width:100%; }
+.module-heading-controls > :is(.badge,.demo-pill,.count-pill) { width:fit-content; font-size:12px; }
+.module-heading-controls .sensor-picker { max-width:100%; font-size:12px; }
+.module-heading-controls .sensor-picker select { font-size:12px; min-height:40px; max-width:260px; }
+.tank-section.module-section { background:var(--module-tint); margin-bottom:36px; }
+.tank-section .module-heading { margin-bottom:0; }
+.tank-section .tanks-grid { padding:20px; margin-bottom:0; }
+.analysis-grid { gap:24px; margin-bottom:36px; }
+.detail-grid { gap:24px; }
+.map-panel,.report-panel { margin-top:36px; }
+.map-panel .module-heading { margin-bottom:0; }
+.simulation-panel { margin-bottom:28px; }
+.report-grid { padding-top:4px; }
+@media (max-width:720px) {
+  .module-section .module-heading { padding:20px 18px; gap:14px; }
+  .module-heading-main { gap:12px; flex-basis:100%; }
+  .module-heading h2 { font-size:19px; }
+  .module-heading .eyebrow { font-size:10px; }
+  .module-heading-controls { width:100%; }
+  .module-heading-controls .sensor-picker select { max-width:none; }
+  .module-symbol { width:36px; height:36px; flex-basis:36px; }
+  .tank-section .tanks-grid { padding:16px; }
+  .tank-section.module-section,.analysis-grid { margin-bottom:30px; }
+  .map-panel,.report-panel { margin-top:30px; }
 }

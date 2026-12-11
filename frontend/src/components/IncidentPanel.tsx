@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { advanceIncident, createReport, fetchIncident, incidentPhotoUrl, type IncidentDetail, type Overview, type ReportInput } from '../api/monitoring'
 import { LeafletMap } from './LeafletMap'
 import { measurementTime } from './HistoryChart'
+import { ModuleHeading } from './ModuleHeading'
 
 export interface ReportContext { sector_id?: string; tank_id?: string; alert_id?: string; latitude?: number; longitude?: number }
 const categories = { possible_leak: 'Posible fuga', no_water: 'Falta de agua', infrastructure_damage: 'Daño de infraestructura', overflow: 'Desbordamiento', other: 'Otro' }
@@ -26,8 +27,9 @@ export function IncidentPanel({ data, context, selectedId, refreshKey, onSelect,
     catch { setError('No se confirmó el cambio. Actualiza el detalle antes de reintentar.') }
     finally { setBusy(false) }
   }
-  return <section id="reports" className="panel report-panel">
-    <div className="panel-heading"><div><p className="eyebrow">REPORTAR · REVISAR · RESOLVER</p><h2>Reportes de la comunidad</h2></div><span className="demo-pill">Sesión local</span></div>
+  return <section id="reports" className="panel report-panel module-section module-incidents" aria-labelledby="reports-title">
+    <ModuleHeading id="reports-title" icon="incident" eyebrow="REPORTAR · REVISAR · RESOLVER" title="Reportes de la comunidad"
+      description="Registra una observación y consulta su avance en esta sesión."><span className="demo-pill">Sesión local</span></ModuleHeading>
     <p className="panel-note">Usa únicamente información y fotografías ficticias. Los reportes y fotos se pierden al reiniciar FastAPI; restablecer la simulación los conserva.</p>
     <div className="report-grid"><ReportForm key={JSON.stringify(context)} data={data} context={context} onCreated={id => { onSelect(id); onChange() }} />
       <div className="incident-detail"><h3>Seguimiento del incidente</h3>

@@ -1,6 +1,6 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 07: instalación y ejecución sencilla en Windows**, sobre reportes fotográficos, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 07.1: jerarquía visual de módulos**, conservando instalación sencilla Windows, reportes fotográficos, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
@@ -12,6 +12,8 @@ Para la presentación: [guion y reglas de la demo](documentation/11_iot_demo.md)
 Reportes, límites, pruebas y flujo de presentación: [fase 06](documentation/12_incident_demo.md).
 Incluye miniaturas con carga diferida, mediciones visibles de hasta un decimal y separación
 visual de marcadores cercanos. Se conservan precisión original, coordenadas e identidad visual.
+Los módulos tienen encabezados con icono y descripción, acentos suaves y separaciones
+visibles. El menú activo utiliza azul; los colores de estados operativos conservan su significado.
 
 ## Clonar e instalar
 

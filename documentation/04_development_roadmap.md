@@ -21,6 +21,7 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 06.1: pulido para demostración | Miniaturas, formato numérico, controles compactos, mapa y espaciado | Preservar datos y contratos; probar frontend/integración, build y distribución a 1440, 768, 390 y 360 px |
 | RA: fase futura a cargo de compañeros | RA funcional; alternativa gratuita si AR.js falla | Un marcador en teléfono acordado, con ficha alternativa y limitaciones documentadas |
 | 07: ejecución y portabilidad (vigente) | Instalador y lanzador Windows, puertos, disponibilidad y parada propia | Instalar y arrancar realmente, comprobar duplicados/rutas con espacios y documentar recuperación; sin alterar funciones |
+| 07.1: jerarquía visual de módulos | Encabezados compartidos, acentos suaves, separación y menú activo | Solo presentación; pruebas frontend y build, revisión a 1440/768/390/360 px y zoom 100 %, sin alterar funciones |
 | Anomalías: ampliación futura | Evaluación de reglas y necesidad de ampliación | Reglas actuales explicadas; ML solo mediante ampliación autorizada y evidencia de datos adecuados |
 | 08: integración y seguridad | Flujo completo y revisión | Pruebas relevantes, ausencia de secretos, permisos y vista móvil verificados |
 | 09: entrega | Docker opcional, demo HTTPS y documentación final | Enlace revisado, condiciones gratuitas confirmadas, ensayo y alternativa local disponibles |
@@ -29,7 +30,8 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 Orden actualizado: fase 05 integrada en main mediante PR #1 (6ec7172); fase 06 implementa
 reportes y fotografías temporales locales, integrados mediante PR #2 (0fafa39) y validados
 manualmente por el usuario. La fase 06.1 quedó integrada mediante PR #3 (daeaf77) y validada
-visualmente. La fase 07 facilita instalación y presentación antes de retomar Data API/Auth/RLS. RA corresponde
+visualmente. La fase 07 quedó integrada mediante PR #4 (6084d5f). La fase 07.1 diferencia
+visualmente los módulos sin cambiar navegación ni funciones, antes de retomar Data API/Auth/RLS. RA corresponde
 a los compañeros. No ejecutar operaciones Supabase ni prolongar el aprovisionamiento bloqueado.
 La guía operativa para presentar el 12 de diciembre de 2026 está en
 [11_iot_demo.md](11_iot_demo.md). Docker sigue aplazado.

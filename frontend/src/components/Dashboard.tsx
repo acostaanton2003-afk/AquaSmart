@@ -2,6 +2,7 @@ import type { Overview, Alert } from '../api/monitoring'
 import { TankCard } from './TankCard'
 import { IncidentThumbnail } from './IncidentThumbnail'
 import { formatMeasurement } from '../measurementFormat'
+import { ModuleHeading } from './ModuleHeading'
 import { HistoryChart, measurementTime } from './HistoryChart'
 import { Icon, type IconName } from './Icon'
 
@@ -23,17 +24,17 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
         <span className={`stat-icon ${stat.tone}`}><Icon name={stat.icon} /></span>
       </article>)}
     </section>
-    <section id="tanks" className="tank-section" aria-labelledby="tanks-title">
-      <div className="section-heading"><div><h2 id="tanks-title">El agua, tanque a tanque</h2><p>Último nivel sintético disponible · actualización automática.</p></div>
-        <span className="subtle-tag">Capacidad y nivel</span></div>
+    <section id="tanks" className="tank-section module-section module-tanks" aria-labelledby="tanks-title">
+      <ModuleHeading id="tanks-title" icon="tank" eyebrow="RESERVAS DE AGUA" title="El agua, tanque a tanque"
+        description="Consulta el nivel, la capacidad y los caudales de cada tanque." />
       <div className="tanks-grid">{!data.tanks.length ? <Empty>No hay tanques registrados.</Empty> : data.tanks.map(tank => {
         return <TankCard key={tank.id} tank={tank} data={data} />
       })}</div>
     </section>
     <div className="analysis-grid"><HistoryChart sensors={data.sensors} tanks={data.tanks} refreshKey={refreshKey} />
-      <section id="alerts" className="panel alerts-panel" aria-labelledby="alerts-title">
-        <div className="panel-heading"><div><p className="eyebrow">ATENCIÓN Y SEGUIMIENTO</p><h2 id="alerts-title">Alertas activas</h2></div>
-          <span className="count-pill">{activeAlerts.length}</span></div>
+      <section id="alerts" className="panel alerts-panel module-section module-alerts" aria-labelledby="alerts-title">
+        <ModuleHeading id="alerts-title" icon="alert" eyebrow="ATENCIÓN Y SEGUIMIENTO" title="Alertas activas"
+          description="Señales detectadas que requieren revisión humana."><span className="count-pill">{activeAlerts.length}</span></ModuleHeading>
         {!activeAlerts.length ? <Empty>No hay alertas activas.</Empty> : <ul className="alert-list">{activeAlerts.map(alert => {
           const sensor = data.sensors.find(item => item.id === alert.sensor_id)
           return <li key={alert.id}><span className={`alert-icon ${alert.severity}`}><Icon name="alert" /></span><div>
@@ -48,8 +49,9 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
             <strong>{alert.origin === 'simulation' ? 'Simulación' : 'Histórica'}</strong> · {alert.message}</li>)}</ul>
         </details>}
       </section></div>
-    <div className="detail-grid"><section id="sensors" className="panel" aria-labelledby="sensors-title">
-      <div className="panel-heading"><div><p className="eyebrow">RED DE MONITOREO</p><h2 id="sensors-title">Estado de sensores</h2></div></div>
+    <div className="detail-grid"><section id="sensors" className="panel module-section module-sensors" aria-labelledby="sensors-title">
+      <ModuleHeading id="sensors-title" icon="sensor" eyebrow="RED DE MONITOREO" title="Estado de sensores"
+        description="Disponibilidad y última muestra de los sensores demostrativos." />
       {!data.sensors.length ? <Empty>No hay sensores registrados.</Empty> : <div className="table-scroll"><table className="sensor-table">
         <thead><tr><th>Sensor / tanque</th><th>Estado configurado</th><th>Última muestra</th></tr></thead>
         <tbody>{data.sensors.map(sensor => <tr key={sensor.id}><td><strong>{sensor.name}</strong>
@@ -61,8 +63,9 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
           <td>{sensor.latest_reading ? <>{formatMeasurement(sensor.latest_reading.value)} <span className="muted">{sensor.unit}</span></> : <span className="muted">Sin muestras</span>}</td>
         </tr>)}</tbody></table></div>}
     </section>
-    <section id="incidents" className="panel" aria-labelledby="incidents-title">
-      <div className="panel-heading"><div><p className="eyebrow">BITÁCORA DE LA RESIDENCIAL</p><h2 id="incidents-title">Incidentes recientes</h2></div></div>
+    <section id="incidents" className="panel module-section module-incidents" aria-labelledby="incidents-title">
+      <ModuleHeading id="incidents-title" icon="incident" eyebrow="BITÁCORA DE LA RESIDENCIAL" title="Incidentes recientes"
+        description="Evidencia y seguimiento de los reportes registrados." />
       {!data.incidents.length ? <Empty>No hay incidentes registrados.</Empty> : <ul className="incident-list">{data.incidents.map(incident =>
         <li key={incident.id}><span className={`incident-dot ${incident.status}`} /><div>
           <span className={`badge ${incident.status === 'resolved' ? 'resolved' : 'neutral'}`}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchHistory, type History, type Sensor, type Tank } from '../api/monitoring'
 import { formatMeasurement } from '../measurementFormat'
+import { ModuleHeading } from './ModuleHeading'
 
 export function measurementTime(value: string) {
   return new Intl.DateTimeFormat('es-HN', { hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -61,14 +62,15 @@ export function HistoryChart({ sensors, tanks, refreshKey }: { sensors: Sensor[]
       .catch(() => { if (active) setError(true) }).finally(() => window.clearTimeout(timeout))
     return () => { active = false; controller.abort(); window.clearTimeout(timeout) }
   }, [sensorId, refreshKey])
-  return <section className="panel history-panel" aria-labelledby="history-title">
-    <div className="panel-heading"><div><p className="eyebrow">COMPORTAMIENTO DEL AGUA</p><h2 id="history-title">Historial de mediciones</h2></div>
+  return <section className="panel history-panel module-section module-history" aria-labelledby="history-title">
+    <ModuleHeading id="history-title" icon="drop" eyebrow="COMPORTAMIENTO DEL AGUA" title="Historial de mediciones"
+      description="Explora cómo cambian el nivel y el caudal con el tiempo.">
       {sensors.length > 0 && <label className="sensor-picker">Sensor<select value={sensorId} onChange={event => setSelectedId(event.target.value)}>
         {sensors.map(sensor => <option key={sensor.id} value={sensor.id}>
           {tanks.find(tank => tank.id === sensor.tank_id)?.name} · {sensor.name} ({sensor.unit})
         </option>)}
       </select></label>}
-    </div>
+    </ModuleHeading>
     {!sensorId ? <p className="empty">No hay sensores disponibles.</p>
       : error ? <p role="alert" className="empty">No se pudo cargar el historial. Usa Actualizar para reintentar.</p>
         : !history ? <p role="status" className="empty chart-empty">Cargando historial…</p> : <Plot history={history} />}
