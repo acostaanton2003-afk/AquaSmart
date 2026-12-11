@@ -9,7 +9,7 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 02.1: diseño de datos | Modelo, diccionario, relaciones y seguridad conceptual | Documentación coherente y revisada; sin SQL ni configuración externa |
 | 02.2: implementación SQL | Migraciones, fixtures y 69 comprobaciones preparadas | Scripts y documentación listos; ejecución PostgreSQL real pendiente por entorno no disponible |
 | 02.3.1: preparación de Supabase | Compatibilidad revisada y plan de aislamiento/validación | Guía documental lista; sin proyectos, instalaciones ni SQL ejecutado |
-| 02.3.2: siguiente validación | Alcance por autorizar: proyecto dedicado y ejecutor seguro equivalente | No iniciada; no implica permiso de servicios, cuentas, instalación o integración API |
+| 02.3.2: siguiente validación | Proyecto dedicado reportado por usuario; ejecutor local listo | Ejecución remota pendiente de autorización específica y comprobación del destino |
 | 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
 | 03: frontend | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
@@ -52,3 +52,8 @@ Scripts PostgreSQL organizados, fixtures sintéticos y 69 comprobaciones SQL pre
 Git inicial limpio; fase 02.2 registrada en ccd3b0c. Se revisó compatibilidad de los seis archivos SQL y documentación oficial actualizada. Se creó [09_supabase_setup.md](09_supabase_setup.md), con pasos futuros, clasificación de secretos, riesgos de roles y estrategia de proyecto gratuito dedicado. SQL Editor no admite los metacomandos psql actuales y la guarda aquasmart_test no coincide con la base habitual postgres; se mantienen las guardas y el SQL sin cambios.
 
 No se crearon cuentas/proyectos, no se instalaron herramientas ni se ejecutaron migraciones/pruebas en PostgreSQL. Las 69 comprobaciones, Auth, Storage, RLS con roles y concurrencia siguen pendientes. Fase 02.3.2 requiere autorización expresa; recomendar commit documental independiente antes de continuar.
+
+## Preparación de fase 02.3.2
+Fase 02.3.1 registrada en 7f4815f. El usuario reporta proyecto Free aquasmart-validation creado manualmente; configuración y destino no comprobados remotamente. Generador local sin dependencias preparado, 15 pruebas locales aprobadas y consultas de preinspección/verificación listas. Las 69 comprobaciones originales se conservan intactas, aún sin ejecución en PostgreSQL.
+
+Preparación autorizada completada. No se ejecutaron operaciones remotas ni se conectó la API. Registrar ahora el ejecutor revisado antes de solicitar autorización específica para preflight; revisar ese resultado antes de migraciones, pruebas o semillas. Procedimiento vigente en [09_supabase_setup.md](09_supabase_setup.md).

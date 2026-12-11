@@ -2,11 +2,11 @@
 
 ## Estado y propósito
 
-Actualización 02.3.1: fase 02.2 registrada en ccd3b0c. La ruta preferida para hardware limitado se evalúa en [preparación de Supabase](../documentation/09_supabase_setup.md). No hay proyecto creado ni pruebas remotas ejecutadas. Los tests existentes conservan sus guardas locales: SQL Editor no interpreta sus metacomandos y la base habitual postgres no cumple aquasmart_test. No eliminar guardas; el ejecutor remoto seguro queda por autorizar/preparar.
+Actualización 02.3.2: fase 02.3.1 registrada en 7f4815f. El usuario creó manualmente aquasmart-validation (referencia pública edetpdjblacfooheyvsa), sin comprobación remota por el agente. El generador local para SQL Editor ya está preparado y probado; consultar [archivos, orden y resultados esperados](../documentation/09_supabase_setup.md). No ejecutar remotamente sin autorización específica y comprobar destino. Las fuentes SQL y guardas locales siguen intactas.
 
 Scripts PostgreSQL 14+ preparados; **no ejecutados contra PostgreSQL en esta fase**. No se detectaron psql/postgres/pg_ctl en PATH, servicios PostgreSQL ni las carpetas habituales de instalación en Windows. Docker está instalado, pero no se inició ni se usó como sustituto. No se instalaron herramientas o dependencias.
 
-El esquema aquasmart contiene ocho tablas. No hay conexión con FastAPI ni cambios en GET /health. No existe proyecto Supabase configurado. Compatibilidad objetivo PostgreSQL/Supabase, pendiente de verificación real del motor y del adaptador.
+Los scripts definen ocho tablas; su existencia remota no está comprobada. No hay conexión con FastAPI ni cambios en GET /health. Compatibilidad efectiva PostgreSQL/Supabase pendiente de ejecutar y verificar. Las 15 pruebas locales del generador no son las 69 comprobaciones SQL.
 
 ## Organización y orden
 
@@ -23,6 +23,13 @@ database/
     002_seed_reproducibility.sql
   supabase/
     001_auth_references.sql
+    002_preflight.sql
+    003_verify.sql
+    generated/                 # derivados locales ignorados por Git
+  tools/
+    build_supabase_runner.mjs
+    supabase-sql.mjs
+    build_supabase_runner.test.mjs
 ```
 
 | Archivo | Responsabilidad |
@@ -149,7 +156,7 @@ No sumar valores L/min directamente. Para cada sensor outlet ordenar por measure
 
 Leer primero el diccionario y 001; luego 002 para reglas entre filas. No editar una migración ya aplicada: agregar 003_nombre_descriptivo.sql, con BEGIN/COMMIT, estrategia conservadora y pruebas de rechazo/aceptación. Nunca desactivar constraints o triggers para hacer pasar semillas. No agregar SQL Auth al esquema general.
 
-Actualizar diseño, guía del código y esta documentación con cada cambio. Antes de recomendar commit, revisar Git y secretos. No avanzar a 02.3 sin autorización. La siguiente etapa debe priorizar ejecutar estas migraciones y pruebas en PostgreSQL real antes de conectar FastAPI.
+Actualizar diseño, guía del código y esta documentación con cada cambio. Antes de recomendar commit, revisar Git y secretos. No ejecutar operaciones remotas de fase 02.3.2 sin autorización específica y comprobación de destino. La siguiente etapa debe priorizar ejecutar estas migraciones y pruebas en PostgreSQL real antes de conectar FastAPI.
 
 ## Evidencia de esta fase
 

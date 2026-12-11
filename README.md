@@ -3,7 +3,7 @@
 Prototipo académico de gestión inteligente del recurso hídrico de Tecnologías Emergentes, CEUTEC Honduras, para una residencial ficticia en San Pedro Sula. Presupuesto objetivo: cero.
 
 ## Alcance y estado
-Fase 01 implementada: API FastAPI con GET /health, pantalla React/TypeScript/Vite, indicador de conexión real, pruebas y build. No hay autenticación, base de datos configurada ni conexiones externas. Fase 02.2 agrega scripts SQL y pruebas preparados; su ejecución real en PostgreSQL sigue pendiente. Fase 02.3.1 documenta la preparación de Supabase y el aislamiento necesario, sin crear servicios.
+Fase 01 implementada: API FastAPI con GET /health, pantalla React/TypeScript/Vite, indicador de conexión real, pruebas y build. No hay integración de autenticación ni base de datos conectada a la aplicación. Fase 02.2 agrega SQL y 69 comprobaciones pendientes de ejecución real. Fase 02.3.2 prepara un generador local para SQL Editor y consultas de verificación. El usuario reporta un proyecto Supabase independiente ya creado; no se ha inspeccionado ni se han ejecutado operaciones remotas.
 
 Pendientes: dashboard, mapa interactivo, reportes y fotografías funcionales, sensores e infraestructura simulados, alertas por reglas explicables y realidad aumentada funcional prioritaria. No se presenta un modelo de ML entrenado. No hay integración oficial con Aguas de San Pedro ni control de equipos reales.
 
@@ -79,10 +79,10 @@ Verificación de fase 01: backend 3 pruebas aprobadas; frontend 4 aprobadas con 
 - [Guía de comprensión del código y revisión visual manual](documentation/07_codebase_guide.md)
 - [Diseño del modelo de datos — fase 02.1](documentation/08_database_design.md)
 - [SQL, semillas y pruebas de integridad — fase 02.2](database/README.md)
-- [Preparación de Supabase y plan de validación — fase 02.3.1](documentation/09_supabase_setup.md)
+- [Ejecutor Supabase e instrucciones exactas — fase 02.3.2](documentation/09_supabase_setup.md)
 - [Reglas permanentes](AGENTS.md)
 
-No se configuró Supabase ni se instalaron mapas, gráficas, RA, ML o Docker. Fase 02.1 registrada en 54aae06. Fase 02.2: scripts SQL, datos sintéticos y pruebas preparados, sin ejecución real por falta de entorno PostgreSQL local detectado. Fase 02.2 registrada en ccd3b0c. Fase 02.3.1 completada como preparación documental; fase 02.3.2 pendiente de autorización. Las fases 00 y 01 están consolidadas en el commit 6b1b33d (feat: initialize AquaSmart project foundation), realizado por el usuario. La fase 01.1 quedó registrada en d4dce8f (chore: improve code readability and maintainability).
+Fase 02.3.1 registrada en 7f4815f. Preparación local de fase 02.3.2 lista: 15 pruebas del generador aprobadas, sin dependencias nuevas. Validación real y cualquier operación remota pendientes de autorización específica. Las seis fuentes SQL originales permanecen intactas. No se instalaron mapas, gráficas, RA, ML o Docker.
 
 ## Trabajo con Git
 Antes y después de cada etapa, revisar el estado de Git. Al cerrar una etapa verificada, registrar sus cambios antes de acumular otra fase. El usuario realiza los commits manualmente en GitHub Desktop; el agente no ejecuta commits ni pushes automáticamente.
