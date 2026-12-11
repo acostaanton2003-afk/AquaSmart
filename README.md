@@ -1,6 +1,6 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 07.1: jerarquía visual de módulos**, conservando instalación sencilla Windows, reportes fotográficos, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 08: persistencia local de incidentes con SQLite**, conservando el diseño aprobado, instalación Windows, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
@@ -23,8 +23,8 @@ En Windows, el camino recomendado es:
 2. Clonar el repositorio con GitHub Desktop. No copiar `.venv`, `node_modules` ni `.env` de otro equipo.
 3. Doble clic en **Instalar-AquaSmart.bat** una vez, con internet; esperar “Instalacion verificada”.
 4. Doble clic en **Iniciar-AquaSmart.bat**. Abre el navegador cuando ambos servicios están listos.
-5. Conservar la consola. Escribir `ESTADO`, `ABRIR` o `DETENER`; este último pierde reportes/fotos
-   de la sesión. No cerrar la ventana con X durante la demostración.
+5. Conservar la consola. Escribir `ESTADO`, `ABRIR` o `DETENER`; este último descarta la
+   telemetría temporal. Los reportes, fotos e historial confirmados de fase 08 se conservan en SQLite.
 
 No requiere administrador, activar el entorno, certificados, credenciales ni configurar `.env`.
 El lanzador fija temporalmente el modo local y la URL de la API sin sobrescribir archivos privados.
@@ -87,12 +87,24 @@ histórico desde las rutas. Escuchar únicamente en 127.0.0.1 durante el desarro
 FastAPI lee database/seeds/001_demo_data.sql mediante un adaptador limitado de SQLite
 en memoria, incluido en Python. Reutiliza las 76 filas y los dos efectos de triggers
 necesarios para proyectar el historial de incidentes. No copia valores a JSON ni crea
-archivos de base de datos. No ejecuta migraciones PostgreSQL ni certifica sus restricciones.
+archivos de base de datos para las semillas. El almacén SQLite de reportes descrito abajo
+es independiente. No ejecuta migraciones PostgreSQL ni certifica sus restricciones.
 
 Las respuestas respetan los modelos públicos: 70 filas legibles, con seis eventos privados
 excluidos. /overview devuelve ocho últimas lecturas; los historiales reúnen las 48 muestras.
 La semilla se carga una vez por proceso. La simulación trabaja sobre una copia en memoria;
-Restablecer recupera las mediciones originales, conservando reportes, fotos e historial de estados de la sesión. Reiniciar FastAPI descarta todos los cambios locales. No usar --reload durante una presentación con reportes.
+Restablecer recupera las mediciones originales y conserva reportes, fotos e historial.
+Reiniciar FastAPI recupera lo confirmado en `.aquasmart/incidents.sqlite3`; mediciones y
+alertas IoT generadas se descartan. No usar --reload ni varios workers durante la presentación.
+
+El almacén utiliza sqlite3 de Python, sin dependencias nuevas. Solo guarda reportes nuevos,
+JPEG procesados y eventos de estado; no duplica las 76 filas de la semilla. Se mantiene
+el límite de 20 reportes, también entre reinicios. La base y sus auxiliares están ignorados
+por Git. Guardado, respaldo, errores y pruebas aisladas: [almacenamiento local](documentation/14_local_incident_storage.md).
+
+**Transición desde versiones anteriores:** no se migra automáticamente la memoria de un
+backend ya iniciado. Si la interfaz indica “Sesión anterior”, no cierres esperando recuperar
+sus reportes. “Guardado local” requiere que el backend actualizado confirme SQLite.
 Usar un solo worker y una instancia de backend para compartir el escenario entre pestañas.
 
 El servicio calcula el resumen existente y Pydantic define la respuesta. React consulta
@@ -165,7 +177,7 @@ nuevos intentos ni habilitar LOGIN como parte de esta fase.
 
 La siguiente integración será FastAPI → Data API con Auth y RLS, después de su autorización
 específica. No está implementada. No se expone aquasmart ni se usan credenciales remotas
-en la demo. RA funcional, integración remota y despliegue siguen pendientes; fotografías y seguimiento ya funcionan temporalmente en modo local.
+en la demo. RA funcional, integración remota y despliegue siguen pendientes; fotografías y seguimiento ya funcionan de forma persistente en modo local.
 Docker permanece como mejora futura opcional.
 
 ## Colaboración y documentación

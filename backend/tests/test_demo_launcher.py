@@ -161,7 +161,7 @@ def test_ctrl_c_requires_explicit_stop_and_browser_failure_keeps_session(project
     session.stop.assert_called_once()
     output = capsys.readouterr().out
     assert "No se detuvo la sesion" in output
-    assert "Escribe DETENER para confirmar la perdida" in output
+    assert "Escribe DETENER para confirmar el cierre" in output
     assert "Abre manualmente" in output
 
 

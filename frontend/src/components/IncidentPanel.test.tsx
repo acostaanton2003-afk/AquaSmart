@@ -6,6 +6,14 @@ import type { Overview } from '../api/monitoring'
 vi.mock('./LeafletMap', () => ({ LeafletMap: ({ onPick }: { onPick: (lat: number, lng: number) => void }) => <button type="button" onClick={() => onPick(15.502, -88.032)}>Elegir ubicación ficticia</button> }))
 const data = { sectors: [{ id: 'sector', name: 'Sector demo' }], tanks: [], incidents: [] } as unknown as Overview
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+it('does not promise recovery for an older backend without SQLite confirmation', () => {
+  const props = { data, context: {}, selectedId: '', refreshKey: 0, onSelect: vi.fn(), onChange: vi.fn() }
+  const view = render(<IncidentPanel {...props} />)
+  expect(screen.getByText(/Este backend anterior no confirma persistencia/)).toBeTruthy()
+  view.rerender(<IncidentPanel {...props} data={{ ...data, incident_storage: 'sqlite' }} />)
+  expect(screen.getByText(/Reportes, fotos e historial confirmados se guardan en SQLite/)).toBeTruthy()
+  expect(screen.getByText('Guardado local')).toBeTruthy()
+})
 function setup() {
   const request = vi.fn()
   vi.stubGlobal('fetch', request)

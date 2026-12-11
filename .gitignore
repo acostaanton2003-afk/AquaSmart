@@ -63,6 +63,9 @@ $RECYCLE.BIN/
 .aquasmart/
 *.sqlite
 *.sqlite3
+*.sqlite3-*
+*.sqlite-*
+*.db-*
 *.db
 uploads/
 .vercel/

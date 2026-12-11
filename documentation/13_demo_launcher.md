@@ -1,5 +1,9 @@
 # Lanzador local y recuperación de la demostración
 
+Estado vigente desde fase 08: reportes, fotos e historial confirmados se guardan en SQLite;
+telemetría y alertas IoT siguen temporales. Ver [almacenamiento local](14_local_incident_storage.md).
+Los resultados de pruebas de fase 07 al final se conservan como registro histórico.
+
 ## Otra computadora Windows
 
 Requisitos: Windows 11, Python 3.13 con lanzador `py` (o `python` 3.13 en PATH),
@@ -33,11 +37,11 @@ configuración están en el [README](../README.md).
 
 - `ESTADO`: indica si los dos procesos propios siguen ejecutándose.
 - `ABRIR`: vuelve a abrir el navegador sin reiniciar nada.
-- `DETENER`: confirma detener los procesos de esta sesión; **pierde reportes, fotos,
-  cambios de estado y simulación en memoria**. No afecta la semilla SQL.
+- `DETENER`: confirma detener sus procesos y descartar la telemetría temporal. Conserva
+  reportes, fotos y estados confirmados en SQLite desde fase 08; no afecta la semilla SQL.
 - Ctrl+C durante la sesión pide escribir DETENER; no cierra automáticamente los servicios.
   Cerrar la ventana con X, apagar Windows o perder la consola puede finalizar la sesión:
-  no es una forma segura de conservar evidencia. Una entrada estándar cerrada también
+  no garantiza completar una solicitud pendiente. Una entrada estándar cerrada también
   termina la sesión, mostrando antes una advertencia.
 
 Se guarda un bloqueo exclusivo por carpeta en `.aquasmart/launcher.lock`, mantenido por
@@ -54,7 +58,9 @@ argumentos. No hay un administrador de procesos persistente ni servicios de Wind
 
 Si un servicio falla después del arranque, el otro se conserva y se avisa. **No se reinicia
 automáticamente**. Los fallos durante el arranque limpian solo los procesos de ese intento.
-Un cierre de FastAPI descarta su memoria; no hay recuperación persistente implementada.
+Un cierre de FastAPI descarta telemetría, pero recupera los reportes SQLite al iniciar.
+Esto no recupera la memoria de un backend anterior a fase 08: revisar “Guardado local”
+frente a “Sesión anterior” antes de cerrar una sesión antigua.
 
 ## Recuperación rápida durante la presentación
 
@@ -62,9 +68,9 @@ Un cierre de FastAPI descarta su memoria; no hay recuperación persistente imple
 | --- | --- |
 | El navegador no abrió o se cerró | Escribir ABRIR o visitar 127.0.0.1:5173; no reiniciar backend. |
 | Otro lanzador ya está activo | Usar su consola; no abrir más copias. |
-| Puerto ocupado por servidor manual | Usar esa sesión o cerrarla desde su consola. Advertir y aceptar pérdida de reportes antes de cerrar FastAPI; nunca matar procesos por nombre/puerto. |
+| Puerto ocupado por servidor manual | Usar su consola. Si es anterior a fase 08, puede tener reportes solo en memoria: no cerrarlo sin conservar lo necesario y aceptar su pérdida. Nunca matar por nombre/puerto. |
 | Falla frontend pero backend sigue vivo | No escribir DETENER si hay evidencia que conservar. Iniciar solo frontend mediante el comando manual del README, con VITE_API_BASE_URL apuntando a 127.0.0.1:8000. Su parada será desde esa terminal manual. |
-| Falla backend | Sus reportes en memoria ya no están disponibles. Aceptar pérdida de sesión, DETENER y volver a iniciar; no ejecutar instalador como primera respuesta. |
+| Falla backend | Conservar SQLite y revisar registros. Lo confirmado se recupera al iniciar si la base está sana. Si falla el almacenamiento, no borrar/recrear la base ni usar otra silenciosamente. La memoria anterior a fase 08 no se recupera. |
 | No hay internet durante la demo | No reinstalar. Backend, interfaz, simulación y reportes siguen locales. OSM puede fallar: usar lista de elementos y ubicación por tanque. No se incluyen mapas offline. |
 | Faltan Python/Node | Instalar las versiones del README y abrir una consola nueva. No intentar resolverlo cinco minutos antes de presentar. |
 | Entorno incompleto o copiado | Cerrar sesiones con advertencia y ejecutar instalador. Si `.venv` está roto o fue movido, clonar en otra carpeta y reinstalar; no copiar el entorno anterior. |
@@ -76,8 +82,8 @@ py -3.13 backend/tools/demo_launcher.py check
 ~~~
 
 Si se usa la recuperación manual de frontend, no iniciar después el lanzador sobre ese
-puerto. Para volver al flujo normal, cerrar esa terminal, aceptar la pérdida de la sesión
-backend y usar DETENER en la consola original.
+puerto. Para volver al flujo normal, cerrar esa terminal y usar DETENER en la consola
+original, aceptando descartar telemetría temporal. Revisar antes si es un backend antiguo.
 
 Para recuperar solo frontend desde la raíz, en otra terminal:
 

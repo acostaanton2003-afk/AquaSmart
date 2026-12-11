@@ -10,6 +10,7 @@ from uuid import UUID, uuid4
 from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from app.incident_storage import IncidentStorage, StorageConflict
 
 MAX_PHOTO_BYTES = 2 * 1024 * 1024
 MAX_STORED_PHOTO_BYTES = 1024 * 1024
@@ -77,10 +78,9 @@ def sanitize_photo(encoded):
 
 
 class IncidentReports:
-    def __init__(self):
-        self.reports = {}
-        self.photos = {}
-        self.changes = {}
+    def __init__(self, storage=None):
+        self.storage = storage if storage is not None else IncidentStorage()
+        self.reports, self.photos, self.changes = self.storage.load()
 
     def apply(self, data):
         data["incidents"].extend(deepcopy(list(self.reports.values())))
@@ -92,7 +92,7 @@ class IncidentReports:
 
     def create(self, command, data, photo):
         if len(self.reports) >= MAX_LOCAL_REPORTS:
-            raise HTTPException(409, "Límite de 20 reportes locales. Reinicia el backend solo después de conservar lo necesario.")
+            raise HTTPException(409, "Límite de 20 reportes persistentes. Reiniciar no libera espacio; conserva la base y revisa la guía de almacenamiento.")
         sector = next((row for row in data["sectors"] if row["id"] == command.sector_id), None)
         tank = next((row for row in data["tanks"] if row["id"] == command.tank_id), None)
         if not sector or (command.tank_id and (not tank or tank["sector_id"] != sector["id"])):
@@ -113,8 +113,14 @@ class IncidentReports:
                   "latitude": command.latitude, "longitude": command.longitude, "status": "open",
                   "source": "local_report", "created_at": now, "updated_at": now,
                   "related_alert_id": command.alert_id, "alert_context": alert_message, "has_photo": photo is not None}
+        event = {"status": "open", "created_at": now}
+        try:
+            self.storage.create(report, photo, event, MAX_LOCAL_REPORTS)
+        except StorageConflict as error:
+            raise HTTPException(409, str(error)) from None
+        # Publish only after COMMIT succeeds: failed writes cannot become ghost reports.
         self.reports[identifier] = report
-        self.changes[identifier] = [{"status": "open", "created_at": now}]
+        self.changes[identifier] = [event]
         if photo is not None:
             self.photos[identifier] = photo
         return self.detail(identifier, data)
@@ -134,5 +140,10 @@ class IncidentReports:
         incident = self.detail(identifier, data)
         if incident["status"] != command.expected_status or {"open": "in_progress", "in_progress": "resolved"}.get(incident["status"]) != command.status:
             raise HTTPException(409, "El estado cambió o la transición no es válida. Actualiza el detalle.")
-        self.changes.setdefault(identifier, []).append({"status": command.status, "created_at": datetime.now(timezone.utc)})
+        event = {"status": command.status, "created_at": datetime.now(timezone.utc)}
+        try:
+            self.storage.append_event(identifier, event, command.expected_status)
+        except StorageConflict as error:
+            raise HTTPException(409, str(error)) from None
+        self.changes.setdefault(identifier, []).append(event)
         return self.detail(identifier, data)

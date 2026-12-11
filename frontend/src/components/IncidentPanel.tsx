@@ -29,8 +29,10 @@ export function IncidentPanel({ data, context, selectedId, refreshKey, onSelect,
   }
   return <section id="reports" className="panel report-panel module-section module-incidents" aria-labelledby="reports-title">
     <ModuleHeading id="reports-title" icon="incident" eyebrow="REPORTAR · REVISAR · RESOLVER" title="Reportes de la comunidad"
-      description="Registra una observación y consulta su avance en esta sesión."><span className="demo-pill">Sesión local</span></ModuleHeading>
-    <p className="panel-note">Usa únicamente información y fotografías ficticias. Los reportes y fotos se pierden al reiniciar FastAPI; restablecer la simulación los conserva.</p>
+      description="Registra una observación y consulta su avance local."><span className="demo-pill">{data.incident_storage === 'sqlite' ? 'Guardado local' : 'Sesión anterior'}</span></ModuleHeading>
+    <p className="panel-note">Usa únicamente información y fotografías ficticias. {data.incident_storage === 'sqlite'
+      ? 'Reportes, fotos e historial confirmados se guardan en SQLite y se recuperan al reiniciar. Las mediciones y alertas IoT son temporales.'
+      : 'Este backend anterior no confirma persistencia. Sus reportes siguen en memoria; no cierres la sesión esperando recuperarlos.'} Restablecer conserva los reportes.</p>
     <div className="report-grid"><ReportForm key={JSON.stringify(context)} data={data} context={context} onCreated={id => { onSelect(id); onChange() }} />
       <div className="incident-detail"><h3>Seguimiento del incidente</h3>
         <label>Selecciona un incidente<select value={selectedId} onChange={event => { setError(''); onSelect(event.target.value) }}><option value="">Seleccionar…</option>
@@ -41,7 +43,7 @@ export function IncidentPanel({ data, context, selectedId, refreshKey, onSelect,
           <p>{detail.category ? categories[detail.category as keyof typeof categories] : 'Registro histórico'} · {data.sectors.find(s => s.id === detail.sector_id)?.name}</p>
           {detail.alert_context && <p className="demo-notice">Alerta vinculada: {detail.alert_context}. Requiere verificación humana.</p>}
           {detail.has_photo && <img className="report-photo" src={incidentPhotoUrl(detail.id)} alt="Evidencia sintética del incidente" onError={event => { event.currentTarget.alt = 'Fotografía no disponible; actualiza el detalle.' }} />}
-          <p className="muted">{detail.source === 'local_report' ? 'Reporte de esta sesión' : 'Incidente histórico sintético'} · {detail.latitude.toFixed(6)}, {detail.longitude.toFixed(6)}</p>
+          <p className="muted">{detail.source === 'local_report' ? 'Reporte local' : 'Incidente histórico sintético'} · {detail.latitude.toFixed(6)}, {detail.longitude.toFixed(6)}</p>
           <ol className="status-history">{detail.history.map((event, index) => <li key={index}><strong>{states[event.status]}</strong><small>{measurementTime(event.created_at)}</small></li>)}</ol>
           {detail.status !== 'resolved' && <button className="refresh-button" disabled={busy} onClick={advance}>{busy ? 'Guardando…' : detail.status === 'open' ? 'Marcar en progreso' : 'Marcar resuelto'}</button>}
         </> : <p className="empty">{selectedId ? 'Cargando detalle…' : 'Selecciona un incidente para ver la evidencia y su historial.'}</p>}
@@ -78,7 +80,7 @@ function ReportForm({ data, context, onCreated }: { data: Overview; context: Rep
       sector_id: sector, tank_id: tank || null, latitude: location[0], longitude: location[1], ...(context.alert_id ? { alert_id: context.alert_id } : {}), ...(photo ? { photo_base64: photo.split(',')[1] } : {}) }
     setBusy(true)
     try { const created = await createReport(input, AbortSignal.timeout(15000)); onCreated(created.id); form.reset(); setPhoto(''); setSuccess(true) }
-    catch { setError('No se confirmó el reporte. Revisa campos, ubicación cercana a la residencial e imagen (máximo 4096 px por lado y 8 MP). Puede haberse alcanzado el límite de 20 reportes. Actualiza antes de reintentar.') }
+    catch { setError('No se confirmó el reporte. Revisa campos, ubicación cercana a la residencial, imagen (máximo 4096 px por lado y 8 MP), límite de 20 reportes y almacenamiento local. Conserva el borrador y actualiza antes de reintentar.') }
     finally { setBusy(false) }
   }
   return <form className="report-form" onSubmit={submit}><h3>Crear reporte demostrativo</h3>

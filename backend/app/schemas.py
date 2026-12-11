@@ -105,6 +105,7 @@ class Summary(BaseModel):
 
 class Overview(BaseModel):
     data_source: Literal["synthetic"] = "synthetic"
+    incident_storage: Literal["sqlite"] | None = None
     summary: Summary
     sectors: list[Sector]
     tanks: list[Tank]

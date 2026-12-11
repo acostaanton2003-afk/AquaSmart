@@ -55,7 +55,9 @@ Service = Annotated[MonitoringService, Depends(get_service)]
 
 def get_overview(service: Service):
     try:
-        return service.overview()
+        data = service.overview()
+        data.incident_storage = "sqlite"
+        return data
     except ResourceNotFound:
         raise HTTPException(404, "Demo residential not found") from None
 
