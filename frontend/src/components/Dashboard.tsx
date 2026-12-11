@@ -1,5 +1,7 @@
 import type { Overview, Alert } from '../api/monitoring'
 import { TankCard } from './TankCard'
+import { IncidentThumbnail } from './IncidentThumbnail'
+import { formatMeasurement } from '../measurementFormat'
 import { HistoryChart, measurementTime } from './HistoryChart'
 import { Icon, type IconName } from './Icon'
 
@@ -56,7 +58,7 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
             {sensor.status === 'enabled' ? 'Habilitado' : 'Deshabilitado'}</span>
             <small className={sensor.telemetry_status === 'offline' ? 'telemetry-offline' : 'telemetry-label'}>
               {sensor.telemetry_status === 'offline' ? 'Sin comunicación' : sensor.telemetry_status === 'online' ? 'Comunicación demo activa' : sensor.telemetry_status === 'pending' ? 'Esperando comunicación' : 'Histórico · sin simulación'}</small></td>
-          <td>{sensor.latest_reading ? <>{sensor.latest_reading.value} <span className="muted">{sensor.unit}</span></> : <span className="muted">Sin muestras</span>}</td>
+          <td>{sensor.latest_reading ? <>{formatMeasurement(sensor.latest_reading.value)} <span className="muted">{sensor.unit}</span></> : <span className="muted">Sin muestras</span>}</td>
         </tr>)}</tbody></table></div>}
     </section>
     <section id="incidents" className="panel" aria-labelledby="incidents-title">
@@ -67,7 +69,7 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
             {{ open: 'Abierto', in_progress: 'En progreso', resolved: 'Resuelto' }[incident.status]}</span>
           <p>{incident.title || incident.description}</p><small>{data.tanks.find(tank => tank.id === incident.tank_id)?.name} · {measurementTime(incident.created_at)}</small>
           {onIncidentSelect && <button className="inline-action" onClick={() => onIncidentSelect(incident.id)}>Ver detalle y seguimiento →</button>}
-        </div></li>)}</ul>}
+        </div><IncidentThumbnail id={incident.id} hasPhoto={incident.has_photo} onOpen={() => onIncidentSelect?.(incident.id)} /></li>)}</ul>}
     </section></div>
   </>
 }

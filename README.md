@@ -1,6 +1,6 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 06: reportes fotográficos y seguimiento local**, sobre dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 06.1: pulido visual de la demostración**, sobre reportes fotográficos, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
@@ -10,6 +10,8 @@ ni integración oficial con Aguas de San Pedro. RA y autenticación remota sigue
 
 Para la presentación: [guion y reglas de la demo](documentation/11_iot_demo.md).
 Reportes, límites, pruebas y flujo de presentación: [fase 06](documentation/12_incident_demo.md).
+Incluye miniaturas con carga diferida, mediciones visibles de hasta un decimal y separación
+visual de marcadores cercanos. Se conservan precisión original, coordenadas e identidad visual.
 
 ## Clonar e instalar
 
@@ -131,6 +133,10 @@ La advertencia previa de Starlette/HTTPX no se resuelve instalando dependencias 
 8. Reiniciar FastAPI y actualizar; comprobar recuperación y navegación con teclado/foco visible.
 9. Revisar filtros y selección del mapa; sin internet los marcadores y la lista siguen disponibles aunque falle el fondo.
 10. Revisar que solo la tabla pueda desplazarse horizontalmente en pantallas estrechas.
+11. Con zoom 100%, comprobar miniaturas → detalle, controles fotográficos en español y
+    mediciones de hasta un decimal. En el mapa, las líneas unen iconos separados con su
+    ubicación original. La revisión 06.1 con Edge headless no encontró desbordamientos
+    en los cuatro tamaños; cámara física y disponibilidad de cartografía requieren prueba manual.
 
 ## Estado remoto y siguientes funcionalidades
 

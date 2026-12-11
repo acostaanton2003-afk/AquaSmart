@@ -88,3 +88,39 @@ Revisar pruebas, diff y ausencia de archivos privados antes del commit manual. D
 rama, abrir PR, revisar, fusionar y actualizar main; no comenzar otra fase antes de integrar.
 Se conserva el conector PostgreSQL bloqueado. Data API/Auth/RLS, RA y despliegue siguen pendientes;
 Docker es una mejora futura opcional.
+
+## Pulido visual 06.1
+
+La fase 06 fue integrada mediante PR #2 (0fafa39) y el usuario confirmó manualmente el
+flujo de incidentes. La rama `feat/demo-visual-polish` conserva esa funcionalidad:
+
+- Incidentes recientes muestran miniaturas lazy cuando hay evidencia; pulsarlas abre
+  el detalle. Sin evidencia o ante error se muestra una indicación discreta. La imagen
+  existente se recorta con CSS: no se duplica el almacenamiento ni se añade un endpoint.
+- Nivel y caudal se muestran con máximo un decimal, incluidos historial y tabla.
+  La precisión de origen, cálculos, reglas y geometría del gráfico no cambia.
+- Panel de simulación compacto, con controles principales visibles y reglas desplegables.
+- Los iconos próximos del mapa se separan en píxeles con líneas hacia su ubicación.
+  No son coordenadas nuevas; zoom y filtros recalculan la separación. Se reserva margen
+  al encuadrar. La lista continúa disponible para seleccionar elementos.
+- Formulario/seguimiento con espaciado interno y controles Seleccionar imagen / Usar
+  cámara en español, accesibles por teclado. El diálogo del sistema y la cámara dependen
+  del navegador; no se modifica su idioma ni se garantiza cámara en un equipo de escritorio.
+
+Verificación ejecutada: 27 pruebas frontend aprobadas (24 unitarias y tres integraciones
+con FastAPI local); TypeScript y build Vite correctos. No se repitió la suite backend:
+no hay cambios Python y las integraciones verifican el flujo de la API existente.
+
+El navegador integrado falló por kernel ausente. Como alternativa se ejecutó Edge headless
+instalado, sin dependencias nuevas, con perfil temporal y capturas fuera del repositorio.
+Se midió `scrollWidth <= clientWidth` a 1440, 768, 390 y 360 px y se verificó apertura/cierre
+con Escape del menú móvil. Se detectó y corrigió desbordamiento del contenido del tanque
+en tablet; la repetición no encontró desbordamiento de página ni excepciones de JavaScript.
+Se revisaron capturas de escritorio, tablet, móvil, reportes, controles fotográficos y mapa.
+El fondo OSM se bloqueó deliberadamente en esa revisión para comprobar la alternativa sin
+cartografía; no certifica disponibilidad de internet ni la cámara de un dispositivo físico.
+
+Antes de presentar, abrir al 100% de zoom y comprobar miniatura→detalle, un reporte sin
+foto, vista previa/reemplazo/quitar, selector de cámara móvil y escenario de posible fuga.
+Comprobar también el mapa con conexión normal. Mantener un único worker y no reiniciar
+FastAPI si se desean conservar los reportes de la sesión. Los comandos no cambian.
