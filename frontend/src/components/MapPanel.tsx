@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchMap, type MapPoint } from '../api/monitoring'
 import { LeafletMap } from './LeafletMap'
+import { ModuleHeading } from './ModuleHeading'
 
 const kindNames = { residential: 'Residencial', sector: 'Sector', tank: 'Tanque', sensor: 'Sensor', incident: 'Incidente' }
 const stateNames = { normal: 'Normal', warning: 'Advertencia', critical: 'Alerta crítica' }
@@ -22,13 +23,14 @@ export function MapPanel({ refreshKey, onReportLocation }: { refreshKey: number;
   }, [refreshKey])
   const visible = (points ?? []).filter(point => (kind === 'all' || point.kind === kind) && (state === 'all' || point.status === state))
   const selected = visible.find(point => `${point.kind}:${point.id}` === selectedKey)
-  return <section id="map" className="panel map-panel" aria-labelledby="map-title">
-    <div className="panel-heading"><div><p className="eyebrow">UBICACIONES DEMOSTRATIVAS · SAN PEDRO SULA</p><h2 id="map-title">Mapa de monitoreo</h2></div>
+  return <section id="map" className="panel map-panel module-section module-map" aria-labelledby="map-title">
+    <ModuleHeading id="map-title" icon="map" eyebrow="UBICACIONES DEMOSTRATIVAS · SAN PEDRO SULA" title="Mapa de monitoreo"
+      description="Localiza tanques, sensores e incidentes en el entorno demostrativo.">
       <div className="map-filters"><label>Tipo de elemento<select value={kind} onChange={event => setKind(event.target.value)}>
         <option value="all">Todos los tipos</option>{Object.entries(kindNames).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
       </select></label><label>Estado del elemento<select value={state} onChange={event => setState(event.target.value)}>
         <option value="all">Todos los estados</option>{Object.entries(stateNames).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-      </select></label></div></div>
+      </select></label></div></ModuleHeading>
     {error && <p role="alert" className="control-error">No se pudieron actualizar los elementos del mapa. El resto del dashboard sigue disponible.</p>}
     {points === null ? <p className="empty">{error ? 'Sin ubicaciones disponibles. Usa Actualizar para reintentar.' : 'Cargando ubicaciones desde FastAPI…'}</p> : <>
       <div className="map-layout"><LeafletMap points={visible} selectedKey={selectedKey} onSelect={setSelectedKey} />

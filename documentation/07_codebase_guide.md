@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 07, lanzador e instalación Windows sobre reportes con fotos, dashboard local, mapa Leaflet y simulación IoT dinámica.
+Estado vigente: fase 07.1, separación visual de módulos sobre el lanzador Windows, reportes con fotos, dashboard local, mapa Leaflet y simulación IoT dinámica.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -285,3 +285,38 @@ integraciones; estas se repitieron con consola visible y pasaron. Es comportamie
 limpieza al recibir EOF, no un modo de arranque en segundo plano soportado. Quedan sin
 prueba en otra computadora física, políticas corporativas, antivirus y desconexión real
 de internet. Mensajes por versiones/dependencias ausentes se verificaron con dobles.
+
+## Fase 07.1: jerarquía gráfica, sin cambios funcionales
+
+`frontend/src/components/ModuleHeading.tsx` es un componente de presentación sin estado,
+efectos o peticiones. Reutiliza Icon y panel-heading: icono, rótulo, h2 identificado,
+descripción y espacio para los controles existentes. Lo utilizan Dashboard (tanques,
+alertas, sensores e incidentes), HistoryChart, SimulationPanel, MapPanel e IncidentPanel.
+Se conservan títulos, anclas, selectores, eventos y funciones de cada módulo.
+
+`styles.css` concentra los estilos compartidos module-section/module-heading y dos
+variables heredadas: `--module-accent` y `--module-tint`. Evita repetir estilos por panel.
+Tanques/historial usan azul; simulación índigo suave; mapa verde azulado; sensores azul
+grisáceo; alertas ocre suave e incidentes azul pizarra. La navegación activa sigue en azul,
+con franja lateral y mayor contraste, sin cambiar cómo se determina el elemento activo.
+Estos acentos identifican módulos, no estados. Las clases critical/warning/resolved,
+marcadores del mapa, fotografías y reglas de simulación no se modificaron.
+
+Los encabezados tienen fondo suave, borde superior y separación del contenido. Los
+paneles se distinguen mediante márgenes y separadores; en móvil los controles envuelven
+sin reducir el texto para forzar una fila. Se mantiene la identidad y se aumenta únicamente
+la legibilidad de títulos/descripciones; no se añaden animaciones o degradados.
+
+Verificación ejecutada: 24 pruebas frontend aprobadas; tres integraciones omitidas según
+la configuración normal. TypeScript y compilación Vite correctos. No se ejecutaron pruebas
+backend ni integraciones que restablecen la simulación: el alcance es visual y se conserva
+la sesión. Los servidores estaban detenidos al iniciar la revisión; se abrió el lanzador
+existente, sin modificarlo, para inspeccionar la aplicación.
+
+Revisión con Edge headless instalado, perfil temporal y capturas fuera de Git: ocho
+encabezados presentes a 1440, 768, 390 y 360 px, zoom y densidad a 1 (100 %), sin
+desbordamiento horizontal de página ni excepciones JavaScript. Menú móvil abre y cierra
+con Escape. Se inspeccionaron capturas de escritorio/tablet/móvil, tanques, historial,
+alertas, sensores, mapa y reportes. El fondo OSM se bloqueó en esta revisión para comprobar
+que la presentación sigue utilizable; no es una prueba de cámara física ni de otros navegadores.
+No se añadieron dependencias ni se cambiaron API, negocio, almacenamiento o configuración.

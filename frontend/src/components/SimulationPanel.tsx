@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { controlSimulation, fetchSimulation, type Scenario, type SimulationState } from '../api/monitoring'
+import { ModuleHeading } from './ModuleHeading'
 
 export const scenarioNames: Record<Scenario, string> = {
   normal: 'Normal · baja demanda', low_level: 'Nivel bajo · tanque 1',
@@ -43,9 +44,10 @@ export function SimulationPanel({ refreshKey, onChange }: { refreshKey: number; 
       setBusy(false)
     }
   }
-  return <section id="simulation" className="panel simulation-panel" aria-labelledby="simulation-title">
-    <div className="panel-heading"><div><p className="eyebrow">LABORATORIO IoT · SOLO EN MEMORIA</p><h2 id="simulation-title">Control de simulación</h2></div>
-      <span className={`badge ${state?.running ? 'resolved' : 'neutral'}`}>{state?.running ? 'En ejecución' : 'Pausada'}</span></div>
+  return <section id="simulation" className="panel simulation-panel module-section module-simulation" aria-labelledby="simulation-title">
+    <ModuleHeading id="simulation-title" icon="sensor" eyebrow="LABORATORIO IoT · SOLO EN MEMORIA" title="Control de simulación"
+      description="Elige un escenario y observa sus efectos en el monitoreo.">
+      <span className={`badge ${state?.running ? 'resolved' : 'neutral'}`}>{state?.running ? 'En ejecución' : 'Pausada'}</span></ModuleHeading>
     <div className="simulation-body"><label>Escenario IoT<select value={scenario} onChange={event => setScenario(event.target.value as Scenario)} disabled={busy}>
       {Object.entries(scenarioNames).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label><div className="simulation-actions">
