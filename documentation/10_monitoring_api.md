@@ -159,7 +159,9 @@ del mismo dominio. El endpoint es compartido; la selección del proyecto depende
 del usuario postgres.edetpdjblacfooheyvsa y del marcador remoto completo.
 Si Supabase cambia el endpoint, detenerse y revisar el nuevo valor antes de modificar la constante.
 
-Exige puerto 5432, base postgres, TLS verify-full y archivo CA absoluto existente.
+Exige puerto 5432, base postgres, TLS verify-full y archivo CA existente. El prompt admite
+rutas relativas al directorio actual, ~ y comillas de envoltura; resuelve una ruta absoluta
+localmente, sin guardar rutas personales en el repositorio.
 Verifica current_user/session_user postgres, replicación origin, PostgreSQL 17,
 propiedad del esquema y todos los campos del marcador que utiliza 004:
 purpose, project_ref, validation_id, source_digest, validated_checks y last_run_id.
@@ -195,7 +197,8 @@ pendiente de ejecución real. Las extensiones tienen ajustes propios.
 La herramienta exige log_transaction_sample_rate=0 antes de BEGIN porque PostgreSQL
 elige el muestreo al iniciar la transacción. No cambia ajustes globales para superar esta guarda.
 set_config(..., true) limita las protecciones a la transacción y las restaura al finalizar.
-Los errores e interrupciones muestran únicamente un mensaje fijo y salida 1.
+Los errores e interrupciones muestran un mensaje fijo, etapa y categoría saneadas, y salida 1.
+También pueden mostrar el nombre de un ajuste/campo y un SQLSTATE válido, nunca valores secretos.
 Una desconexión durante COMMIT puede dejar resultado ambiguo: verificar antes de repetir.
 
 Fuentes: [registros PostgreSQL 17](https://www.postgresql.org/docs/17/runtime-config-logging.html),
@@ -251,3 +254,77 @@ Resultado realmente ejecutado en esta preparación local: 135 pruebas backend ap
 Persiste una advertencia previa de compatibilidad Starlette/HTTPX; no se añadieron
 dependencias para silenciarla. No se ejecutó la herramienta con credenciales reales,
 no hubo conexión a Supabase y no se verificó PostgreSQL remoto desde Codex.
+
+### Diagnóstico del bloqueo y entrada en Windows (fase 03.2 en curso)
+
+El usuario reportó un fallo después de introducir la contraseña administrativa, sin diagnóstico
+detallado. Ese mensaje histórico no permite concluir que la contraseña fuera incorrecta ni
+que se alcanzara la operación de cambio. La causa remota sigue sin determinarse.
+
+Python 3.13.7 no incorpora echo_char en getpass; esa opción se agregó en Python 3.14.
+Se conserva getpass sin eco por defecto. --show-asterisks utiliza una función pequeña de
+consola Windows con msvcrt (biblioteca estándar), sin instalar dependencias. Muestra solo
+asteriscos, admite retroceso y Ctrl+C para cancelar; no es un editor de línea completo.
+Los asteriscos revelan la longitud aproximada. Si la consola no es interactiva, se bloquea.
+La entrada vacía o con caracteres de control se rechaza; nunca se degrada a entrada visible.
+
+Usar PowerShell dentro de Windows Terminal o la terminal integrada de VS Code, no la
+Debug Console, IDLE ni entrada redirigida. Pegar una sola línea mediante Ctrl+Shift+V o el
+menú Pegar de la terminal cuando el prompt de contraseña esté activo. Ctrl+V puede llegar
+como carácter de control; si eso ocurre, cancelar y usar el menú. No incluir Enter en el
+texto copiado ni pegar secretos en el prompt de PowerShell. El programa no lee el portapapeles.
+Vaciar el portapapeles con el gestor de contraseñas al terminar. El pegado físico de cada
+terminal queda pendiente de prueba manual; las pruebas automatizadas simulan teclas.
+
+Desde la raíz, comprobar primero entrada y repetición con texto FICTICIO, sin conexión:
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -B backend\tools\set_reader_password.py --check-input --show-asterisks
+~~~
+
+Después, solo cuando se autorice la conexión remota, ejecutar el diagnóstico de lectura:
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -B backend\tools\set_reader_password.py --diagnose --show-asterisks
+~~~
+
+--diagnose solicita únicamente la contraseña administrativa para autenticar. Abre una
+transacción READ ONLY y consulta identidad, marcador completo, rol y ajustes de registro.
+No solicita contraseña nueva ni genera verificadores, y no ejecuta ALTER ROLE ni set_config.
+No altera datos, privilegios, LOGIN o configuración persistente. Las lecturas pueden generar
+registros/estadísticas normales del proveedor. No se aplica la supresión de registro en este modo.
+
+Informa si cada ajuste coincide y si existe permiso SET declarado. Esto no demuestra que
+los hooks administrativos de Supabase permitan realmente cambiarlo: solo el procedimiento
+normal aplica y verifica esas protecciones antes de enviar el verificador. Un resultado de
+diagnóstico sin errores tampoco prueba que FastAPI esté conectado.
+
+Las etapas distinguen entrada, destino/CA, conexión, identidad, marcador, rol, muestreo,
+aplicación/verificación de registros, generación SCRAM, cambio y confirmación transaccional.
+Para errores de conexión, usa SQLSTATE cuando está disponible y coincidencias conservadoras
+de mensajes internos para clasificar autenticación, TLS, conectividad o ruta del pooler.
+Los textos originales no se imprimen. Si faltan evidencias se informa conexion-no-clasificada;
+esa clasificación es orientativa, especialmente ante mensajes traducidos o envolturas del pooler.
+Si falla un marcador, solo se muestra el nombre del campo; si falla un ajuste, solo su nombre.
+
+Para continuar el cambio tras revisar el diagnóstico y autorizar la operación correspondiente:
+
+~~~powershell
+.\backend\.venv\Scripts\python.exe -B backend\tools\set_reader_password.py --show-asterisks
+~~~
+
+Omitir --show-asterisks mantiene getpass sin eco. No habilitar LOGIN en esta herramienta.
+Compartir únicamente etapa, categoría, ajuste/campo y SQLSTATE saneados, nunca contraseñas,
+verificadores, capturas de variables ni el mensaje bruto de Psycopg. Si falla durante cambio
+o confirmación, verificar el estado administrativo antes de reintentar. No relajar TLS ni permisos.
+
+Fuentes: [getpass de Python 3.13](https://docs.python.org/3.13/library/getpass.html),
+[echo_char desde Python 3.14](https://docs.python.org/3.14/library/getpass.html) y
+[errores Psycopg](https://www.psycopg.org/psycopg3/docs/api/errors.html).
+
+Verificación de este ajuste: 112 pruebas específicas de test_set_reader_password.py aprobadas,
+con credenciales ficticias y conexiones simuladas. Incluyen clasificación saneada de errores,
+identificación del ajuste/campo fallido, diagnóstico sin mutaciones, lectura con asteriscos,
+retroceso, cancelación, rechazo de controles y vaciado simulado de entrada pendiente.
+No se repitieron la suite completa del backend, frontend ni comprobaciones remotas porque
+no cambiaron sus componentes. No se probó manualmente una contraseña real o el pegado físico.

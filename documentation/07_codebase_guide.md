@@ -148,3 +148,14 @@ No introducir contraseñas en SQL Editor. No hay cambios de migraciones, datos o
 El próximo trabajo funcional es establecer la contraseña tras autorización, habilitar LOGIN
 por separado y verificar la conexión real de FastAPI; después corresponde el dashboard
 cuando se autorice esa fase.
+
+La herramienta administrativa incorpora --diagnose (solo consultas READ ONLY), --check-input
+(prueba local con texto ficticio, sin conexión) y --show-asterisks (consola Windows y Python 3.13).
+Los errores muestran etapa/categoría y nombres permitidos de ajustes o campos, sin errores
+brutos del driver. La ruta CA puede ser relativa al directorio actual; no hay rutas personales
+fijas. Procedimiento y límites en [10_monitoring_api.md](10_monitoring_api.md).
+
+Las [reglas colaborativas de AGENTS.md](../AGENTS.md) y el
+[roadmap](04_development_roadmap.md) exigen portabilidad, configuración reproducible,
+ramas/PR y trabajo ordinario sin credenciales administrativas. El modo colaborativo con
+datos simulados sigue pendiente; no confundir los dobles de pruebas existentes con ese modo.

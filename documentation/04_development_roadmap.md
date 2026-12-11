@@ -12,6 +12,7 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 02.3.2: validación PostgreSQL | Validación y carga manuales completadas según evidencia del usuario | Cierre registrado; siguiente conexión de lectura solo propuesta, sin implementar |
 | 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
 | 03.1: API de monitoreo | Conector y endpoints de lectura preparados localmente | Pruebas simuladas aprobadas; rol SQL bloqueado e integración remota pendiente |
+| 03.2: conexión real de lectura (en curso) | Rol dedicado, preparación segura de contraseña e integración FastAPI/Supabase | TLS verificado, endpoints y permisos comprobados con evidencia real; mantener separados los resultados simulados |
 | 03: frontend (posterior) | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
 | 05: IoT simulado y alertas | Escenarios reproducibles y reglas | Casos normales, límites, desconexión y consumo probados |
@@ -24,6 +25,26 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 En fase 01 acordar plazo, responsables, rúbrica y navegadores objetivo. Validar temprano la viabilidad del alojamiento sin publicar ni configurar servicios fuera de la fase autorizada. El backend precede la integración real del dashboard; pueden usarse datos de prueba claramente identificados. Seguridad y pruebas se aplican desde cada fase; la fase 08 consolida el trabajo.
 
 El simulador completo pertenece a la fase 05; las fases 02–04 pueden usar fixtures sintéticos mínimos. No construir anticipadamente módulos de ML o RA. La RA fue aprobada como prioritaria; realizar su prueba técnica en la fase autorizada y evaluar alternativas gratuitas si AR.js falla.
+
+## Colaboración y portabilidad como requisitos transversales
+
+Aplicar las [reglas permanentes de desarrollo colaborativo](../AGENTS.md): clonación y
+ejecución en otras computadoras, configuración sin rutas personales, plantillas sin secretos,
+dependencias e instrucciones reproducibles, ramas independientes y Pull Requests revisados.
+Cada agente debe leer AGENTS.md y la documentación antes de editar, y mantener modularidad,
+Clean Code, SOLID proporcional, pruebas pertinentes y guías actualizadas.
+
+El trabajo ordinario de los colaboradores no requerirá credenciales administrativas.
+Prever datos simulados locales sin credenciales y acceso a Supabase opcional/configurable,
+deshabilitado por defecto, con guardas y permisos para proteger la base compartida.
+No ejecutar operaciones administrativas remotas automáticamente durante instalación,
+arranque o pruebas. El modo local colaborativo y su incorporación reproducible están
+pendientes: se documenta el requisito ahora, sin implementarlos ni abrir una fase documental.
+Docker permanece aplazado como mejora futura opcional.
+
+Prioridad inmediata: diagnosticar el bloqueo de conexión de 03.2, verificar FastAPI con
+lectura real y continuar con el dashboard responsive cuando se autorice. El diagnóstico
+de la herramienta administrativa no habilita LOGIN ni demuestra todavía integración real.
 
 ## Cierre de fase 00
 Preparados los documentos; no hay dependencias instaladas, servicios configurados ni funcionalidades implementadas. Siguiente recomendación: autorizar únicamente fase 01. Antes de avanzar, revisar el MVP propuesto y registrar cualquier ajuste de alcance.

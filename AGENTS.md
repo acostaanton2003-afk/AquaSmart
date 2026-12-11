@@ -27,6 +27,17 @@ Proyecto académico de Tecnologías Emergentes, CEUTEC Honduras. Prototipo de ge
 - Esperar autorización antes de avanzar a la siguiente fase.
 
 
+## Desarrollo colaborativo permanente
+- AquaSmart debe poder clonarse y ejecutarse en las computadoras de los compañeros con GitHub, GitHub Desktop y VS Code. Cada agente Codex debe leer AGENTS.md y la documentación pertinente antes de modificar código.
+- Evitar rutas absolutas dependientes de una computadora. Usar rutas relativas al repositorio y configuración local para recursos privados; no versionar certificados o credenciales personales.
+- Mantener .env.example sin secretos y documentar versiones, dependencias, instalación, configuración, ejecución y pruebas reproducibles. No añadir servicios de pago ni dependencias sin necesidad justificada.
+- Los colaboradores no deben necesitar credenciales administrativas de Supabase. Las herramientas administrativas son exclusivas del responsable autorizado y no forman parte del arranque ordinario.
+- Prever un modo local con datos simulados, claramente identificado, para trabajar sin credenciales remotas; Supabase debe seguir siendo una opción configurable y deshabilitada por defecto. Este modo colaborativo queda pendiente de implementación, no debe presentarse como disponible.
+- Evitar modificaciones accidentales de la base compartida: permisos mínimos, configuración separada y guardas de destino; ningún arranque, prueba ordinaria o instalación debe ejecutar migraciones, semillas o cambios administrativos remotos automáticamente.
+- Trabajar en ramas independientes e integrar mediante Pull Requests revisados. Preservar cambios ajenos y aplicar la política de commits; los agentes no realizan commits ni pushes automáticamente.
+- Mantener Clean Code, SOLID proporcional, monolito modular, pruebas pertinentes y documentación actualizada en cada cambio.
+- Docker queda aplazado como mejora futura opcional. No convertir la incorporación de colaboradores en una nueva fase exclusivamente documental; priorizar conexión real y dashboard responsive dentro de sus autorizaciones.
+
 ## Seguridad
 Repositorio público: nunca guardar o imprimir credenciales, tokens, contraseñas o claves privadas. No versionar .env reales. .env.example solo contiene referencias necesarias. Nunca exponer service_role ni secretos en frontend; cualquier variable VITE_ es pública. Datos sintéticos únicamente en demostraciones. Proteger fotos y ubicaciones reales, validar entradas y aplicar permisos mínimos. Informar inmediatamente cualquier hallazgo sensible sin reproducir su valor. .gitignore no sustituye la revisión de seguridad.
 

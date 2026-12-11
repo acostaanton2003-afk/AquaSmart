@@ -91,12 +91,18 @@ class FakeConnection:
                 raise psycopg.errors.InsufficientPrivilege("synthetic failure")
             self.settings[name] = value
             return Result((value,))
+        if query == "SET TRANSACTION READ ONLY":
+            return Result(None)
+        if query.startswith("SELECT has_parameter_privilege"):
+            return Result((True,))
         assert query.startswith("SET LOCAL ")
         return Result(None)
 
 
 @pytest.fixture(autouse=True)
 def forbid_remote_connection(monkeypatch):
+    monkeypatch.setattr(setup, "SHOW_ASTERISKS", False)
+    setup.set_stage("inicio")
     def forbidden(**kwargs):
         pytest.fail("Network connections forbidden")
     monkeypatch.setattr(setup.psycopg, "connect", forbidden)
@@ -270,9 +276,10 @@ def test_cli_sanitizes_errors_and_interrupts(monkeypatch, capsys, error):
     def fail():
         raise error
     monkeypatch.setattr(setup, "main", fail)
-    assert setup.run() == 1
+    assert setup.run([]) == 1
     output = capsys.readouterr()
-    assert output.out.strip() == setup.FAILURE_MESSAGE
+    assert output.out.startswith(setup.FAILURE_MESSAGE + "\nEtapa:")
+    assert FAKE_PASSWORD not in output.out
     assert output.err == ""
 
 
@@ -338,9 +345,9 @@ def test_loaded_optional_logging_failure_blocks_send(connection, name):
 def test_cli_sanitizes_sensitive_statement_failure(connection, monkeypatch, capsys):
     connection.fail_sensitive = True
     monkeypatch.setattr(setup, "main", lambda: setup.change_password(connection))
-    assert setup.run() == 1
+    assert setup.run([]) == 1
     output = capsys.readouterr()
-    assert output.out.strip() == setup.FAILURE_MESSAGE
+    assert output.out.startswith(setup.FAILURE_MESSAGE + "\nEtapa:")
     assert output.err == ""
     assert FAKE_VERIFIER.decode() not in output.out
     assert connection.rolled_back
@@ -351,3 +358,158 @@ def test_relative_certificate_rejected(monkeypatch):
     monkeypatch.setattr(setup, "EXPECTED_POOLER_HOST", FAKE_HOST)
     with pytest.raises(setup.SetupBlocked):
         setup.validate_destination(FAKE_HOST, Path("relative-ca.crt"))
+
+
+def test_diagnostic_only_reads_and_never_requests_new_password(connection, monkeypatch):
+    def forbidden(prompt):
+        pytest.fail("Diagnostic must not request a new password")
+    monkeypatch.setattr(setup, "read_hidden", forbidden)
+    assert setup.diagnose(connection) is True
+    assert connection.sent == connection.generated == 0
+    assert connection.settings == connection.initial_settings
+    assert all(query.startswith("SELECT ") or query == "SET TRANSACTION READ ONLY"
+               for query, params in connection.calls)
+
+
+@pytest.mark.parametrize("missing", ["track_activities", "pg_stat_statements.track"])
+def test_diagnostic_missing_protection_blocks_without_mutation(connection, missing):
+    del connection.settings[missing]
+    assert setup.diagnose(connection) is False
+    assert connection.sent == connection.generated == 0
+    assert not any(query == setup.SET_SETTING for query, params in connection.calls)
+
+
+def test_diagnostic_active_sampling_blocks_without_changing_it(connection):
+    connection.settings["log_transaction_sample_rate"] = "0.5"
+    assert setup.diagnose(connection) is False
+    assert connection.settings["log_transaction_sample_rate"] == "0.5"
+
+
+def test_failed_logging_reports_exact_setting_without_driver_text(connection, monkeypatch, capsys):
+    connection.fail_setting = "track_activities"
+    monkeypatch.setattr(setup, "main", lambda: setup.change_password(connection))
+    assert setup.run([]) == 1
+    output = capsys.readouterr()
+    assert "Etapa: registros-aplicacion" in output.out
+    assert "Ajuste: track_activities" in output.out
+    assert "Categoría: permisos" in output.out
+    assert "SQLSTATE: 42501" in output.out
+    assert "synthetic failure" not in output.out
+    assert connection.sent == 0
+
+
+@pytest.mark.parametrize("message,category", [
+    ("certificate verify failed " + FAKE_PASSWORD, "tls"),
+    ("password authentication failed " + FAKE_PASSWORD, "autenticacion"),
+    ("connection refused " + FAKE_PASSWORD, "conectividad"),
+    ("timeout expired " + FAKE_PASSWORD, "conectividad"),
+    ("Tenant or user not found " + FAKE_PASSWORD, "ruta-pooler"),
+    ("unknown " + FAKE_PASSWORD, "conexion-no-clasificada"),
+])
+def test_connection_categories_never_print_raw_errors(monkeypatch, capsys, message, category):
+    def fail():
+        setup.set_stage("conexion")
+        raise psycopg.OperationalError(message)
+    monkeypatch.setattr(setup, "main", fail)
+    assert setup.run([]) == 1
+    output = capsys.readouterr()
+    assert "Categoría: " + category in output.out
+    assert FAKE_PASSWORD not in output.out + output.err
+
+
+def test_marker_diagnostic_names_field_without_value(connection, monkeypatch, capsys):
+    connection.marker["last_run_id"] = FAKE_PASSWORD
+    monkeypatch.setattr(setup, "main", lambda: setup.change_password(connection))
+    assert setup.run([]) == 1
+    output = capsys.readouterr().out
+    assert "Etapa: marcador" in output
+    assert "Campo: last_run_id" in output
+    assert FAKE_PASSWORD not in output
+
+
+@pytest.mark.parametrize("characters,expected", [
+    ("fake-paste\r", "fake-paste"),
+    ("ab\bc\r", "ac"),
+    ("\babc\n", "abc"),
+])
+def test_masked_console_paste_backspace_and_special_keys(characters, expected):
+    keys = iter(characters)
+    output = []
+    assert setup.read_masked_console("Prompt: ", lambda: next(keys), output.append) == expected
+    rendered = "".join(output)
+    assert expected not in rendered
+    assert "*" in rendered
+
+
+@pytest.mark.parametrize("key,error", [("\x03", KeyboardInterrupt), ("\x16", setup.SetupBlocked)])
+def test_masked_console_cancels_or_rejects_controls(key, error):
+    with pytest.raises(error):
+        setup.read_masked_console("", lambda: key, lambda text: None)
+
+
+@pytest.mark.parametrize("value", ["", "abc\x16", "abc\n"])
+def test_getpass_rejects_empty_input_and_controls(monkeypatch, value):
+    monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: value)
+    with pytest.raises(setup.SetupBlocked):
+        setup.read_hidden("fake prompt")
+
+
+def test_local_input_check_never_connects(monkeypatch, capsys):
+    monkeypatch.setattr(setup.sys, "stdin", SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr(setup, "read_hidden", lambda prompt: FAKE_PASSWORD)
+    assert setup.run(["--check-input"]) == 0
+    output = capsys.readouterr().out
+    assert FAKE_PASSWORD not in output
+    assert "coinciden" in output
+
+
+def test_diagnostic_flag_routes_without_password_change(monkeypatch):
+    arguments = []
+    monkeypatch.setattr(setup, "main", lambda diagnostic=False: arguments.append(diagnostic))
+    assert setup.run(["--diagnose"]) == 0
+    assert arguments == [True]
+
+
+def test_masked_console_rejects_extended_keys_without_silent_editing():
+    keys = iter("a\xe0Kb\r")
+    with pytest.raises(setup.SetupBlocked):
+        setup.read_masked_console("", lambda: next(keys), lambda text: None)
+
+
+def test_console_feedback_flushes_immediately(monkeypatch):
+    writes = []
+    flushes = []
+    monkeypatch.setattr(setup.sys, "stderr", SimpleNamespace(
+        write=writes.append, flush=lambda: flushes.append(True)
+    ))
+    setup.write_console_feedback("*")
+    assert writes == ["*"]
+    assert flushes == [True]
+
+
+def test_masked_windows_dispatch_and_pending_paste_draining(monkeypatch):
+    # Simulate a buffered second line, which must not reach the shell.
+    pending = list("second-line")
+    output = []
+    # A separate reader makes input and pending buffer deterministic.
+    first = iter("fake\r")
+    reading = [True]
+    def read_character():
+        if reading[0]:
+            character = next(first)
+            if character == "\r":
+                reading[0] = False
+            return character
+        return pending.pop(0)
+    monkeypatch.setattr(setup, "SHOW_ASTERISKS", True)
+    monkeypatch.setattr(setup.sys, "platform", "win32")
+    monkeypatch.setattr(setup.sys, "stdin", SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr(setup.sys, "stderr", SimpleNamespace(
+        isatty=lambda: True, write=output.append, flush=lambda: None
+    ))
+    monkeypatch.setitem(__import__("sys").modules, "msvcrt", SimpleNamespace(
+        getwch=read_character, kbhit=lambda: bool(pending)
+    ))
+    assert setup.read_hidden("Prompt: ") == "fake"
+    assert not pending
+    assert "fake" not in "".join(output)
