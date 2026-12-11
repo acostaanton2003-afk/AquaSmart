@@ -1,6 +1,6 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 06.1: pulido visual de la demostración**, sobre reportes fotográficos, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 07: instalación y ejecución sencilla en Windows**, sobre reportes fotográficos, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
@@ -14,6 +14,22 @@ Incluye miniaturas con carga diferida, mediciones visibles de hasta un decimal y
 visual de marcadores cercanos. Se conservan precisión original, coordenadas e identidad visual.
 
 ## Clonar e instalar
+
+En Windows, el camino recomendado es:
+
+1. Instalar Python 3.13 con lanzador `py`, y Node.js >=24.13 y <25 con npm.
+2. Clonar el repositorio con GitHub Desktop. No copiar `.venv`, `node_modules` ni `.env` de otro equipo.
+3. Doble clic en **Instalar-AquaSmart.bat** una vez, con internet; esperar “Instalacion verificada”.
+4. Doble clic en **Iniciar-AquaSmart.bat**. Abre el navegador cuando ambos servicios están listos.
+5. Conservar la consola. Escribir `ESTADO`, `ABRIR` o `DETENER`; este último pierde reportes/fotos
+   de la sesión. No cerrar la ventana con X durante la demostración.
+
+No requiere administrador, activar el entorno, certificados, credenciales ni configurar `.env`.
+El lanzador fija temporalmente el modo local y la URL de la API sin sobrescribir archivos privados.
+Si los puertos están ocupados, no toca sus procesos. Instalación, recuperación y límites:
+[guía del lanzador](documentation/13_demo_launcher.md).
+
+Los siguientes comandos se conservan como alternativa manual:
 
 Clonar con GitHub Desktop, abrir en VS Code y trabajar desde la raíz del repositorio.
 Requisitos: Python 3.13, Node.js >=24.13 y <25, npm y Git. Los compañeros no necesitan Supabase, PostgreSQL, certificados ni credenciales administrativas. Docker está aplazado.

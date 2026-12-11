@@ -60,6 +60,7 @@ $RECYCLE.BIN/
 *.log
 
 # Local data and deployment
+.aquasmart/
 *.sqlite
 *.sqlite3
 *.db
