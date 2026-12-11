@@ -1,9 +1,11 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 08, persistencia SQLite local de reportes, fotos e historial sobre el diseño aprobado de 07.1 y el lanzador Windows.
+Estado vigente: fase 09, validación integral y entrega académica de la aplicación local con SQLite, diseño aprobado y lanzador Windows.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
+Para el equipo y la presentación: [15_academic_delivery.md](15_academic_delivery.md).
+Arquitectura consolidada vigente: [03_architecture.md](03_architecture.md).
 Las decisiones y procedimientos remotos anteriores se conservan en
 [10_monitoring_api.md](10_monitoring_api.md) y [09_supabase_setup.md](09_supabase_setup.md).
 
@@ -374,3 +376,40 @@ de transacción, bloqueo y bases inválidas se rechazaron explícitamente sin bo
 No se cerró la sesión activa; las integraciones usaron puerto 8018 y SQLite temporal.
 No se probaron corte eléctrico, disco físicamente lleno ni otra computadora. Persiste
 la advertencia previa Starlette/HTTPX. No se modificó el CSS del diseño aprobado.
+
+## Fase 09: evidencia de validación integral
+
+Base: main limpio/actualizado con PR #6 y merge 0b32b9e; rama feat/final-demo-validation.
+No se añadieron funciones, dependencias, cambios de diseño o módulos de aplicación.
+Se corrigieron documentos que todavía describían persistencia solo en memoria y el
+README dejó de recomendar integraciones sobre la sesión de presentación.
+
+252 pruebas backend aprobadas con SQLite temporal por prueba, incluidas transacciones,
+guardas, reglas, imágenes, reinicio de procesos y persistencia. 28 frontend aprobadas
+(25 unitarias y tres integraciones reales contra un backend aislado). TypeScript y Vite
+correctos; el build final del repositorio conserva la URL habitual 8000.
+
+Se instaló desde cero una copia temporal del código versionado, sin .env, .venv,
+node_modules o .aquasmart del usuario, en una ruta con espacios. Los BAT permanecieron
+idénticos. Solo en esa copia se adaptaron puertos 8000/5173 a 18090/15190 y sus allowlists
+CORS/Origin para mantener el aislamiento; no se añadió configuración de puertos al producto.
+Instalar creó el entorno y compiló. Iniciar abrió ambos servicios y navegador; ESTADO,
+rechazo de duplicados, DETENER y nueva apertura se comprobaron realmente.
+
+Edge headless ejecutó el flujo de nivel bajo y posible fuga, desequilibrio persistente,
+reporte desde alerta con PNG sintético, foto visible, avance de estados, mapa y reset.
+El mismo reporte se recuperó tras reiniciar mediante BAT, con bytes/historial/ubicación
+idénticos y tres incidencias semilla. Se revisaron capturas a 1440/768/390/360 px al 100 %:
+sin desbordamiento horizontal de página, ocho encabezados, menú móvil y Escape correctos,
+sin excepciones JavaScript. Mosaicos OSM desactivados durante automatización; no hubo
+descargas masivas ni validación de disponibilidad del fondo externo.
+
+pip check sin dependencias incompatibles, npm ls coherente y npm audit con cero avisos
+en la consulta. Escaneo de patrones de alta confianza sobre archivos versionados y el
+bundle/registros sintéticos aislados sin hallazgos; no se imprimieron posibles valores.
+Esto no audita exhaustivamente CVE Python, historial Git ni posibles secretos arbitrarios.
+
+Limitaciones y guion de cinco minutos, clasificación real/simulado/pendiente, viabilidad
+técnica/económica y recuperación se consolidan en [la guía de entrega](15_academic_delivery.md).
+La sesión y reportes del usuario no se utilizaron ni modificaron. No se ejecutaron SQL
+remoto, commits, pushes, cambios de paquetes o nuevas funcionalidades.

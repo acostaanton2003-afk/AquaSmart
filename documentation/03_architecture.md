@@ -1,21 +1,60 @@
 # Arquitectura y decisiones
 
-## Decisión vigente de fase 04.1
+## Arquitectura vigente al cierre de fase 09
 
-El monolito modular conserva React/TypeScript/Vite y FastAPI. El dashboard consume los
-contratos de monitoreo mediante HTTP local; LocalMonitoringRepository obtiene sus filas
-de la semilla SQL existente, adaptada a SQLite en memoria con la biblioteca estándar.
-El servicio y los modelos Pydantic siguen separados del origen de datos. No se añade ORM,
-base persistente local ni biblioteca de gráficos. La UI usa SVG y una tabla de muestras.
+El prototipo es un monolito modular local con interfaz React/TypeScript/Vite y API FastAPI.
+No hay integración remota activa ni sensores físicos. El navegador consulta HTTP loopback
+mediante polling; FastAPI mantiene un simulador único por proceso y separa rutas, contratos,
+servicios, repositorio público, reglas y almacenamiento. Un worker, sin reload en la demo.
+
+Hay dos usos distintos de SQLite: el adaptador de semillas trabaja en memoria para reutilizar
+las 76 filas SQL; el almacén `.aquasmart/incidents.sqlite3` persiste solo reportes nuevos,
+JPEG procesados y eventos nuevos de estado. No se copian semillas, lecturas o alertas IoT
+al archivo. Los datos de catálogo y la proyección de la simulación se combinan con lo persistido.
+
+| Capa / tecnología | Responsabilidad real |
+| --- | --- |
+| React + TypeScript + Vite | Presentación responsive, navegación por anclas, estados de carga/error, formularios y polling |
+| Leaflet + OpenStreetMap | Marcadores, filtros y selección; fondo externo opcional con atribución y alternativa de lista |
+| SVG/CSS | Gráfica de historial, iconos y tanques proporcionales; sin ECharts instalado |
+| FastAPI + Pydantic | Contratos, validaciones y guardas de modo local/loopback/Origin para escrituras |
+| MonitoringService + LocalMonitoringRepository | Resumen, estados de mapa y proyección pública sin autoría privada |
+| Simulation + AnomalyRules | Lecturas sintéticas acotadas y reglas explicables cada dos segundos, solo en memoria |
+| IncidentReports + Pillow | Coherencia de reportes, transiciones y validación/saneamiento de imágenes |
+| IncidentStorage + sqlite3 | SQL parametrizado, transacciones atómicas y recuperación de reportes al iniciar |
+| BAT + supervisor Python estándar | Instalación reproducible, comprobación de puertos, navegador y parada de procesos propios |
+
+```mermaid
+flowchart TD
+    UI[React / navegador] -->|HTTP loopback / polling| API[FastAPI / contratos Pydantic]
+    API --> MON[MonitoringService / repositorio público]
+    SEED[76 filas sintéticas SQL] --> MEM[Adaptador SQLite en memoria]
+    MEM --> SIM[Simulation / reglas / caché con RLock]
+    SIM --> MON
+    API --> REPORT[IncidentReports / Pillow]
+    REPORT -->|COMMIT antes de confirmar| DB[(SQLite local / reportes + JPEG + eventos)]
+    DB -->|Recuperación al iniciar| REPORT
+    REPORT --> SIM
+    UI -->|Solo mosaicos opcionales| OSM[OpenStreetMap / sin garantía de disponibilidad]
+```
+
+Los reportes sobreviven al cierre y restablecimiento; la telemetría generada no. La caché
+de reportes se carga al iniciar y se modifica después del COMMIT. Una base por instancia:
+no hay sincronización entre cachés de varios workers. La persistencia no cifra el contenido;
+se usan únicamente datos sintéticos. Un fallo de almacenamiento no se oculta con otra base.
 
 Solo AQUASMART_DATA_SOURCE=local habilita datos sintéticos sin autenticación. La fuente
 remota permanece bloqueada. El conector PostgreSQL directo y su herramienta se conservan
 como historial: el aprovisionamiento falló por permisos sobre log_statement según el usuario.
 La siguiente fuente será Data API + Auth + RLS, sin credenciales administrativas en la
 aplicación y con autorización específica antes de cualquier operación remota.
-Docker sigue aplazado. El flujo y responsabilidades actuales están en
-[07_codebase_guide.md](07_codebase_guide.md). Las propuestas anteriores de abajo se conservan
-como historial y no sustituyen este orden de implementación.
+Docker sigue aplazado. Responsabilidades por archivo en [07_codebase_guide.md](07_codebase_guide.md),
+durabilidad y respaldo en [14_local_incident_storage.md](14_local_incident_storage.md), y
+guion práctico/viabilidad en [15_academic_delivery.md](15_academic_delivery.md).
+
+**Los apartados siguientes son planificación e historial anteriores a la implementación
+actual.** Sus propuestas sobre ECharts, Storage remoto, Supabase, HTTPS o Docker no son
+funcionalidades implementadas ni sustituyen la arquitectura descrita arriba.
 
 ## Estado anterior a 04.1
 
