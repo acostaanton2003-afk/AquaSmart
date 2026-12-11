@@ -1,6 +1,6 @@
 # AquaSmart
 
-Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 08: persistencia local de incidentes con SQLite**, conservando el diseño aprobado, instalación Windows, dashboard, mapa y simulación IoT con FastAPI, React, TypeScript y Vite. Presupuesto objetivo: cero.
+Prototipo académico colaborativo de gestión hídrica de CEUTEC Honduras. **Fase 09: validación integral y entrega académica**, con persistencia local, diseño responsive y ejecución Windows. Presupuesto objetivo: cero.
 
 Incluye indicadores, niveles por tanque, historial por sensor, alertas e incidentes, navegación adaptable, actualización manual y estados de carga/error/vacío. El frontend obtiene los valores de FastAPI; no contiene indicadores fijos.
 
@@ -9,6 +9,7 @@ Las reglas detectan anomalías durante la simulación; no hay sensores físicos,
 ni integración oficial con Aguas de San Pedro. RA y autenticación remota siguen pendientes.
 
 Para la presentación: [guion y reglas de la demo](documentation/11_iot_demo.md).
+**Para cualquier integrante:** [instalación, demostración de cinco minutos y recuperación](documentation/15_academic_delivery.md).
 Reportes, límites, pruebas y flujo de presentación: [fase 06](documentation/12_incident_demo.md).
 Incluye miniaturas con carga diferida, mediciones visibles de hasta un decimal y separación
 visual de marcadores cercanos. Se conservan precisión original, coordenadas e identidad visual.
@@ -137,13 +138,9 @@ npm.cmd test
 npm.cmd run build
 ~~~
 
-La integración de React con FastAPI requiere el backend local iniciado. Desde frontend/:
-
-~~~powershell
-$env:VITE_LIVE_TEST = 'true'
-npm.cmd test
-Remove-Item Env:VITE_LIVE_TEST
-~~~
+La integración React/FastAPI **crea reportes persistentes y restablece telemetría**.
+Nunca ejecutarla contra la sesión de presentación. Usar backend, puerto y base temporales
+siguiendo [las instrucciones aisladas](documentation/14_local_incident_storage.md#pruebas-sin-cerrar-la-sesión-activa).
 
 Sin VITE_LIVE_TEST la integración se omite explícitamente. Los tests unitarios usan
 respuestas simuladas; la integración utiliza fetch real contra FastAPI, sin Supabase.

@@ -30,7 +30,9 @@ Abrir http://127.0.0.1:5173. Conservar VITE_API_BASE_URL=http://127.0.0.1:8000 e
 frontend/.env.local. Reiniciar servidores antiguos para cargar el nuevo backend.
 No usar múltiples workers ni arrancar otro backend para la misma demostración: cada
 proceso tiene su propia memoria. Restablecer recupera la telemetría original y conserva
-reportes, fotos y estados; reiniciar el backend descarta todo el estado de sesión.
+reportes, fotos y estados. Desde fase 08, reiniciar recupera lo confirmado en SQLite y
+descarta solo telemetría generada. Guion vigente de cinco minutos en
+[15_academic_delivery.md](15_academic_delivery.md).
 
 ## Guion breve de presentación
 

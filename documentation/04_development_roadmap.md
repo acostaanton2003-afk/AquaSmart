@@ -25,7 +25,8 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | Anomalías: ampliación futura | Evaluación de reglas y necesidad de ampliación | Reglas actuales explicadas; ML solo mediante ampliación autorizada y evidencia de datos adecuados |
 | 08: persistencia local de incidentes (vigente) | Reportes, JPEG e historial en SQLite estándar | Reinicio aislado con recuperación, sin duplicar semillas; fallos explícitos y transacciones atómicas; todas las pruebas e integraciones locales |
 | Integración y seguridad: consolidación futura | Flujo completo y revisión | Pruebas relevantes, ausencia de secretos, permisos y vista móvil verificados |
-| 09: entrega | Docker opcional, demo HTTPS y documentación final | Enlace revisado, condiciones gratuitas confirmadas, ensayo y alternativa local disponibles |
+| 09: validación y entrega académica (vigente) | Pruebas completas, BAT, revisión responsive, arquitectura y guion de cinco minutos | Evidencia aislada, recuperación, clasificación real/simulado/pendiente y viabilidad; sin publicar servicios |
+| Despliegue futuro | Evaluar HTTPS, Auth/RLS y almacenamiento duradero; Docker opcional aplazado | Nueva autorización, precios/límites vigentes y permisos comprobados antes de publicar |
 
 ## Dependencias y controles tempranos
 Orden actualizado: fase 05 integrada en main mediante PR #1 (6ec7172); fase 06 implementa
@@ -33,7 +34,8 @@ reportes y fotografías temporales locales, integrados mediante PR #2 (0fafa39) 
 manualmente por el usuario. La fase 06.1 quedó integrada mediante PR #3 (daeaf77) y validada
 visualmente. La fase 07 quedó integrada mediante PR #4 (6084d5f). La fase 07.1 diferencia
 visualmente los módulos sin cambiar navegación ni funciones y quedó integrada en PR #5
-(8281ff2), con diseño aprobado. La fase 08 añade persistencia SQLite local antes de retomar Data API/Auth/RLS. RA corresponde
+(8281ff2), con diseño aprobado. La fase 08 se validó manualmente e integró mediante PR #6
+(0b32b9e). La fase 09 valida la entrega local antes de retomar Data API/Auth/RLS. RA corresponde
 a los compañeros. No ejecutar operaciones Supabase ni prolongar el aprovisionamiento bloqueado.
 La guía operativa para presentar el 12 de diciembre de 2026 está en
 [11_iot_demo.md](11_iot_demo.md). Docker sigue aplazado.
