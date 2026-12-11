@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Esta guía describe la preparación local de la fase 02.3.2; la validación remota está pendiente. El comportamiento del frontend/backend no cambió desde la fase 01.1. El SQL aún no fue ejecutado en PostgreSQL. Para instalación, versiones y comandos completos, consultar [README](../README.md). Para decisiones futuras, consultar [arquitectura](03_architecture.md); para resultados de ejecución, [registro de verificaciones](06_local_development.md). Mantener esta guía actualizada al finalizar cada fase.
+Esta guía incorpora el cierre de validación PostgreSQL y carga sintética reportado por el usuario. Codex no se conectó independientemente a Supabase. El comportamiento del frontend/backend no cambió desde la fase 01.1: /health sigue sin consultar la base. Para instalación, versiones y comandos completos, consultar [README](../README.md). Para decisiones futuras, consultar [arquitectura](03_architecture.md); para resultados de ejecución, [registro de verificaciones](06_local_development.md). Mantener esta guía actualizada al finalizar cada fase.
 
 ## Estructura actual y responsabilidades
 
@@ -18,7 +18,7 @@ Esta guía describe la preparación local de la fase 02.3.2; la validación remo
 | documentation/06_local_development.md | Herramientas, dependencias, resultados y registro de las fases 01 y 01.1. |
 | documentation/07_codebase_guide.md | Orientación para comprender y modificar la base de código actual. |
 | documentation/08_database_design.md | Diccionario y decisiones del modelo, con ajustes SQL de fase 02.2. |
-| documentation/09_supabase_setup.md | Procedimiento ejecutable de SQL Editor, guardas, orden y evidencia esperada. |
+| documentation/09_supabase_setup.md | Registro canónico de evidencia manual del usuario, límites y procedimientos del ejecutor. |
 | database/tools/build_supabase_runner.mjs | Generador local sin red: ensambla fuentes SQL y manifiesto con hashes. |
 | database/tools/supabase-sql.mjs | Guardas y plantillas SQL del ejecutor remoto preparado. |
 | database/tools/build_supabase_runner.test.mjs | 15 pruebas del generador; no ejecutan PostgreSQL. |
@@ -29,8 +29,8 @@ Esta guía describe la preparación local de la fase 02.3.2; la validación remo
 | database/migrations/001_create_schema.sql | Ocho tablas e índices, restricciones, RLS y permisos iniciales. |
 | database/migrations/002_integrity_rules.sql | Triggers mínimos para validación entre filas e historia atómica. |
 | database/seeds/001_demo_data.sql | Fixtures sintéticos, sin usuarios Auth ni fotos, repetibles por UUID fijo. |
-| database/tests/001_integrity.sql | 60 comprobaciones SQL preparadas con ROLLBACK; motor real pendiente. |
-| database/tests/002_seed_reproducibility.sql | 9 comprobaciones de repetición de semillas sin contaminación. |
+| database/tests/001_integrity.sql | Fuente de las 60 comprobaciones de integridad ejecutadas por el usuario mediante el bundle Supabase; no se ejecutó este archivo psql directamente. |
+| database/tests/002_seed_reproducibility.sql | Fuente de nueve comprobaciones de reproducibilidad, aprobadas según ejecución manual reportada. |
 | database/supabase/001_auth_references.sql | Adaptador futuro manual de FK a Auth; no ejecutado. |
 | backend/app/__init__.py | Define el paquete Python app; no contiene lógica de negocio. |
 | backend/app/main.py | Crea FastAPI, limita CORS, define HealthResponse y atiende GET /health. |
@@ -90,7 +90,7 @@ Seguir primero la instalación y los dos comandos de inicio del [README](../READ
 
 Para leer el código, recorrer index.html → main.tsx → App.tsx → api/health.ts → backend/app/main.py; después revisar las pruebas correspondientes. La configuración de la API vive en el backend; VITE_API_BASE_URL vive en frontend/.env.local y requiere reiniciar Vite si cambia. VITE_LIVE_TEST es una opción de pruebas, no una funcionalidad del producto.
 
-Antes de editar, revisar Git y AGENTS.md. Cambiar textos/estructura en App, presentación en CSS, consulta HTTP en api/health.ts o contrato de salud en main.py. Si cambia un contrato, actualizar cliente y pruebas juntos. Ejecutar pruebas y build siguiendo README y registrar resultados reales. No crear servicios, conectar la base ni agregar módulos de negocio. Fase 02.3.2 permite preparación local; cada operación remota exige autorización específica y comprobar el destino. Actualizar esta guía al cerrar cada fase y proponer el commit manual correspondiente.
+Antes de editar, revisar Git y AGENTS.md. Cambiar textos/estructura en App, presentación en CSS, consulta HTTP en api/health.ts o contrato de salud en main.py. Si cambia un contrato, actualizar cliente y pruebas juntos. Ejecutar pruebas y build siguiendo README y registrar resultados reales. El cierre actual solo registra evidencia y realiza verificaciones locales. No conectar la base ni agregar módulos de negocio sin autorizar la fase siguiente; toda operación remota requiere autorización específica y comprobar el destino. Actualizar esta guía al cerrar cada fase y proponer el commit manual correspondiente.
 
 ## Revisión visual manual en navegador
 
@@ -109,8 +109,8 @@ Esta es una comprobación manual pendiente; no se presenta como ejecutada autom�
 
 Implementado: pantalla inicial adaptable, consulta/reintento de salud, API local con CORS restringido, pruebas y build reproducible.
 
-Diseñado y materializado en scripts pendientes de ejecución real: [modelo relacional](08_database_design.md) y [guía SQL](../database/README.md). Propone residentials → sectors → tanks → sensors → sensor_readings; incidents con incident_events y una foto privada opcional; alerts asociadas al sensor y, cuando corresponde, una lectura. auth.users se contempla como identidad externa futura. Un campo del tanque identifica su marcador RA. Este modelo no participa todavía en GET /health.
+SQL validado y datos persistidos según evidencia del usuario: [modelo relacional](08_database_design.md), [guía SQL](../database/README.md) y [registro de cierre](09_supabase_setup.md). Propone residentials → sectors → tanks → sensors → sensor_readings; incidents con incident_events y una foto privada opcional; alerts asociadas al sensor y, cuando corresponde, una lectura. auth.users se contempla como identidad externa futura. Un campo del tanque identifica su marcador RA. Este modelo no participa todavía en GET /health.
 
-Preparado localmente: [ejecutor Supabase](09_supabase_setup.md). Node ensambla migraciones, pruebas y semillas en tres archivos SQL Editor. Las fuentes originales permanecen intactas y contienen las 69 comprobaciones. La envoltura remota requiere confirmar referencia/UUID/hashes, propietario, tablas vacías, RLS y permisos. Cada suite se revierte mediante su bloque EXCEPTION y devuelve un resultado visible; no crea RPC permanente. Solo tras un resultado real de 69 se permite la carga persistente opcional. El usuario reporta el proyecto creado, pero no se ha verificado ni conectado remotamente.
+Preparado localmente: [ejecutor Supabase](09_supabase_setup.md). Node ensambla migraciones, pruebas y semillas en tres archivos SQL Editor. Las fuentes originales permanecen intactas y contienen las 69 comprobaciones. La envoltura remota requiere confirmar referencia/UUID/hashes, propietario, tablas vacías, RLS y permisos. Cada suite se revierte mediante su bloque EXCEPTION y devuelve un resultado visible; no crea RPC permanente. Solo tras un resultado real de 69 se permite la carga persistente opcional. El usuario completó manualmente migraciones, suites y carga persistente; los resultados están registrados en 09_supabase_setup.md. Codex solo verificó fuentes, inventarios, hashes y bloqueos localmente.
 
-Pendiente: dashboard, series temporales, mapa real, reportes y fotografías funcionales, seguimiento, simulación IoT, alertas por reglas explicables, autenticación, persistencia, RA funcional prioritaria y despliegue. Infraestructura y sensores serán simulados. No existe modelo ML entrenado ni integración oficial con Aguas de San Pedro.
+Pendiente: dashboard, series temporales, mapa real, reportes y fotografías funcionales, seguimiento, simulación IoT, alertas por reglas explicables, autenticación, conexión de persistencia con FastAPI, RA funcional prioritaria y despliegue. Infraestructura y sensores serán simulados. No existe modelo ML entrenado ni integración oficial con Aguas de San Pedro.

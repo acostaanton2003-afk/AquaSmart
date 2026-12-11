@@ -1,5 +1,5 @@
 # Hoja de ruta
-Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conocer equipo, disponibilidad y entrega académica.
+Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conocer equipo, disponibilidad y entrega académica. Los cierres anteriores conservan su estado histórico; el resultado vigente de validación se registra en 09_supabase_setup.md.
 
 | Fase | Entregable | Criterio de cierre |
 | --- | --- | --- |
@@ -7,9 +7,9 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 01: entorno y estructura | Versiones compatibles, estructura mínima y herramientas de desarrollo | Frontend y backend mínimos ejecutables en Windows con instrucciones verificadas; lockfiles versionados |
 | 01.1: organización y documentación | Formato legible del código y política de commits | Pruebas y build verificados; commit independiente recomendado |
 | 02.1: diseño de datos | Modelo, diccionario, relaciones y seguridad conceptual | Documentación coherente y revisada; sin SQL ni configuración externa |
-| 02.2: implementación SQL | Migraciones, fixtures y 69 comprobaciones preparadas | Scripts y documentación listos; ejecución PostgreSQL real pendiente por entorno no disponible |
+| 02.2: implementación SQL | Migraciones, fixtures y 69 comprobaciones preparadas | Scripts listos; validación posterior registrada en 02.3.2 |
 | 02.3.1: preparación de Supabase | Compatibilidad revisada y plan de aislamiento/validación | Guía documental lista; sin proyectos, instalaciones ni SQL ejecutado |
-| 02.3.2: siguiente validación | Proyecto dedicado reportado por usuario; ejecutor local listo | Ejecución remota pendiente de autorización específica y comprobación del destino |
+| 02.3.2: validación PostgreSQL | Validación y carga manuales completadas según evidencia del usuario | Cierre registrado; siguiente conexión de lectura solo propuesta, sin implementar |
 | 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
 | 03: frontend | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
@@ -57,3 +57,10 @@ No se crearon cuentas/proyectos, no se instalaron herramientas ni se ejecutaron 
 Fase 02.3.1 registrada en 7f4815f. El usuario reporta proyecto Free aquasmart-validation creado manualmente; configuración y destino no comprobados remotamente. Generador local sin dependencias preparado, 15 pruebas locales aprobadas y consultas de preinspección/verificación listas. Las 69 comprobaciones originales se conservan intactas, aún sin ejecución en PostgreSQL.
 
 Preparación autorizada completada. No se ejecutaron operaciones remotas ni se conectó la API. Registrar ahora el ejecutor revisado antes de solicitar autorización específica para preflight; revisar ese resultado antes de migraciones, pruebas o semillas. Procedimiento vigente en [09_supabase_setup.md](09_supabase_setup.md).
+
+
+## Cierre vigente de validación PostgreSQL
+
+La fase 02.3.2 queda documentada como completada manualmente según la evidencia del usuario: 69/69 comprobaciones, reversión de fixtures y 76 registros sintéticos persistidos. Codex no obtuvo evidencia mediante conexión independiente. El [registro canónico](09_supabase_setup.md) conserva Run ID, inventarios y límites.
+
+La [conexión de solo lectura desde FastAPI](03_architecture.md#propuesta-de-siguiente-fase-lectura-desde-fastapi) es únicamente una propuesta. Auth, Storage, políticas de negocio y concurrencia siguen pendientes. No se avanza sin autorización.

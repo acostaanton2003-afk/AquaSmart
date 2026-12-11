@@ -1,16 +1,79 @@
 # Validación PostgreSQL en Supabase — fase 02.3.2
 
-## Estado real y alcance
-El usuario creó manualmente aquasmart-validation, Free, referencia pública edetpdjblacfooheyvsa. Reporta Data API habilitada, permisos automáticos de API deshabilitados, RLS automático habilitado y sin integración GitHub. Es información proporcionada por el usuario, **no verificada remotamente**.
+## Estado actual: validación y carga cerradas
 
-La fase 02.3.1 está registrada en 7f4815f. Esta entrega prepara un ejecutor funcional local y consultas SQL, sin conectarse a Supabase. Pasaron 15 pruebas del generador; **0 pruebas PostgreSQL ejecutadas**. Migraciones, semillas, los dos tests locales y adaptador Auth originales permanecen intactos.
+El usuario completó manualmente las operaciones en Supabase SQL Editor y proporcionó los resultados que se registran aquí. **Codex no abrió una conexión independiente a Supabase, no ejecutó SQL remoto ni obtuvo estos resultados directamente.** La evidencia remota es la confirmación escrita del usuario; no se añaden capturas, registros originales ni valores que no haya comunicado.
 
-No hace falta PostgreSQL completo, Docker, Supabase CLI, un cliente nuevo ni credenciales PostgreSQL: usar Node ya instalado para ensamblar archivos y SQL Editor para la ejecución manual autorizada. No se conecta FastAPI ni se modifica frontend. No ejecutar nada remoto hasta recibir autorización específica para esa operación y comprobar el destino.
+Proyecto de validación: aquasmart-validation, referencia pública edetpdjblacfooheyvsa. PostgreSQL 17.12 fue informado por el usuario durante el preflight. El ejecutor revisado quedó registrado en el commit 7375f93. El plan Free y las opciones del panel fueron informados por el usuario; no se realizó una auditoría de facturación ni se contrataron servicios.
+
+## Evidencia remota proporcionada por el usuario
+
+| Operación o campo | Resultado confirmado por el usuario |
+| --- | --- |
+| Migraciones | MIGRATIONS_APPLIED |
+| Integridad | 60/60 |
+| Reproducibilidad | 9/9 |
+| Total de comprobaciones PostgreSQL | 69/69 |
+| Reversión de fixtures de pruebas | fixtures_rolled_back: true |
+| Run ID | ad03de0d-464d-42f4-9b76-37d28e9ffc1b |
+| Marcador final | validated_checks: 69; last_run_id coincide con el Run ID |
+| Carga persistente | Completada, verificada mediante 003_verify.sql |
+
+La reversión corresponde a los fixtures internos de las pruebas. La carga persistente posterior conserva los datos de demostración; no hay contradicción entre fixtures_rolled_back=true y los registros finales.
+
+### Conteos finales reportados
+
+| Tabla | Registros persistentes |
+| --- | ---: |
+| residentials | 1 |
+| sectors | 3 |
+| tanks | 3 |
+| sensors | 9 |
+| sensor_readings | 48 |
+| incidents | 3 |
+| incident_events | 6 |
+| alerts | 3 |
+| **Total** | **76** |
+
+Los conteos coinciden con las fuentes locales: tres sectores/tanques, nueve sensores, ocho sensores con seis muestras, tres incidencias, tres eventos iniciales automáticos más tres transiciones y tres alertas. Esto contrasta cantidades esperadas; no representa una consulta remota de Codex ni una revisión independiente del contenido de cada fila.
+
+### Controles reportados en la verificación final
+
+- Ocho tablas con RLS habilitado.
+- Ocho funciones con SECURITY DEFINER=false y search_path fijado.
+- Trece triggers activos y restricciones validadas.
+- Permisos efectivos de esquema, tablas, columnas y funciones restringidos para anon y authenticated.
+- Sin políticas RLS de negocio.
+- Run ID coincidente con el marcador final.
+
+Data API: el usuario comprobó en el panel **antes de la instalación** que solo public y graphql_public estaban expuestos, sin aquasmart. La consulta SQL devuelve NULL para esa configuración: no es una confirmación SQL de su estado ni prueba de exposición. No se atribuye una nueva inspección del panel al cierre. El RLS automático no pudo confirmarse visualmente; las ocho tablas tienen RLS explícito según la verificación reportada.
+
+Las mediciones e infraestructura son sintéticas. Las alertas son fixtures precalculados y las fotos son NULL. No se afirma conexión a IoT físico, modelo ML entrenado, RA implementada o integración con Aguas de San Pedro.
+
+## Evidencia local de Codex y límites
+
+En este cierre se ejecutaron nuevamente las 15 pruebas Node del generador: 15 aprobadas, 0 fallidas y 0 omitidas. Son pruebas de ensamblado y guardas, distintas de las 69 comprobaciones PostgreSQL ejecutadas manualmente por el usuario.
+
+Además, se contrastaron las fuentes locales: ocho tablas, ocho funciones, trece triggers, ocho declaraciones explícitas de RLS, conteos esperados y suma 76. El manifiesto y sus hashes coinciden con las seis fuentes, y los tres archivos generados coinciden con una reconstrucción en memoria. Sus confirmaciones locales permanecen bloqueadas (dos pares en 01, uno en 02 y uno en 03). No se regeneraron, desbloquearon o modificaron scripts.
+
+Las migraciones validadas, semillas, pruebas SQL, adaptador Auth, generador, configuración de entorno y frontend/backend no cambian en este cierre documental. No se repitieron operaciones remotas ni pruebas/build de la aplicación, cuyo código no cambió.
+
+## Estado de uso y pendientes
+
+El proyecto ya contiene 76 registros persistentes según el usuario. **No volver a ejecutar los instaladores, pruebas o carga inicial sobre esta demo para repetir la validación.** Sus guardas deben rechazar un esquema existente o tablas no vacías. No borrar datos ni quitar guardas; una nueva ejecución de las suites necesita otro entorno vacío, aislado y autorizado.
+
+Los procedimientos siguientes se conservan como referencia de lo ejecutado y de una eventual instalación nueva autorizada. No son una instrucción de repetirlos ahora. La consulta 003_verify.sql es de lectura, pero una nueva operación remota del agente seguiría necesitando autorización específica.
+
+Pendientes: Auth y su adaptador, autoría efectiva por identidad, Storage privado y verificación real de archivos, políticas RLS de negocio y roles de aplicación, concurrencia multi-sesión y conexión de FastAPI. Las pruebas administrativas y los permisos reportados no demuestran todavía acceso correcto con sesiones de usuarios reales.
+
+La siguiente conexión de solo lectura es únicamente una propuesta en [arquitectura](03_architecture.md#propuesta-de-siguiente-fase-lectura-desde-fastapi). No está implementada ni autorizada por este cierre.
+
+
 
 ## Archivos y orden exacto
 Desde la raíz del repositorio:
 
-| Orden | Archivo | Dónde/acción | Resultado esperado, no observado todavía |
+| Orden | Archivo | Dónde/acción | Resultado de referencia del procedimiento original |
 | --- | --- | --- | --- |
 | 0 | database/supabase/002_preflight.sql | SQL Editor, archivo completo; solo lectura y autorización inicial separada | JSON preflight: postgres, rol postgres, versión >=14, esquema ausente, public_tables/auth_users/storage_objects = 0, CREATE/TEMP true |
 | 1 | database/supabase/generated/01_apply_migrations.sql | SQL Editor, después de revisar preflight y autorizar instalación | MIGRATIONS_APPLIED; ocho tablas vacías, 13 triggers y comentario de identificación |
@@ -77,7 +140,7 @@ Exige base postgres, rol postgres, versión compatible, roles Supabase previstos
 
 La marca es una etiqueta del administrador, no una identidad criptográfica de Supabase. No protege si se instala deliberadamente en otro proyecto o si un administrador la modifica. Por eso exige comprobación externa y proyecto dedicado.
 
-Los límites de permisos gestionados siguen pendientes de ejecución: un error del proveedor no se soluciona quitando una guarda o usando grants amplios.
+Los controles de permisos fueron confirmados por el usuario; ante cualquier ejecución futura: un error del proveedor no se soluciona quitando una guarda o usando grants amplios.
 
 ### 02: 60 + 9 comprobaciones con reversión observable
 Las originales exigen psql y aquasmart_test. Se conservan sin cambios; el nuevo recurso reemplaza esa envoltura local por las guardas remotas revisadas e incluye exactamente sus cuerpos y semillas. La generación falla si cambian las envolturas, queda un metacomando, cambia el número de comprobaciones o aparecen transacciones no previstas.
@@ -96,7 +159,7 @@ El archivo inicializa el espacio temporal y define la función temporal; debe ej
 
 Una ejecución exitosa actualiza SOLO la marca administrativa del esquema con validated_checks, fecha y run_id. Es metadato persistente de la evidencia; los fixtures y helpers se revierten. Si falla, no se registra éxito para ese intento. No confundir un resultado/marcador de una ejecución anterior con el intento actual.
 
-Guardas adicionales: propietario previsto, UUID/hashes coincidentes, ocho relaciones exactas, 13 triggers habilitados, RLS habilitado, sin SECURITY DEFINER y sin privilegios API de esquema/tablas/columnas/funciones para anon/authenticated. Todo esto se verificará realmente al ejecutar; aquí solo pasó el test del generador.
+Guardas adicionales: propietario previsto, UUID/hashes coincidentes, ocho relaciones exactas, 13 triggers habilitados, RLS habilitado, sin SECURITY DEFINER y sin privilegios API de esquema/tablas/columnas/funciones para anon/authenticated. El usuario confirmó estos controles en su ejecución; Codex solo verificó localmente el generador y las fuentes.
 
 ### 03: datos persistentes opcionales
 Exige tablas vacías y una marca con 69 comprobaciones aprobadas para ese UUID/hashes. Inserta el seed original en una transacción y comprueba las restricciones diferidas antes del COMMIT.
@@ -126,35 +189,31 @@ No se necesita una conexión PostgreSQL del equipo en esta ruta; por eso no se a
 
 Si posteriormente se autoriza un cliente directo, configurar credenciales solo localmente mediante variables de proceso/gestor privado o archivo .env ignorado, con TLS; nunca solicitarlas por chat. Esa alternativa requerirá implementación/revisión separada. El backend actual no carga .env ni conecta a PostgreSQL.
 
-Data API habilitada no implica acceso concedido; conservar aquasmart fuera de Exposed schemas y permisos automáticos deshabilitados. No otorgar permisos para sortear un error. Mantener RLS automático y explícito. Fuentes oficiales: [SQL Editor/funciones](https://supabase.com/docs/guides/database/functions), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) y [esquemas](https://supabase.com/docs/guides/api/using-custom-schemas).
+Data API habilitada no implica acceso concedido; conservar aquasmart fuera de Exposed schemas y permisos automáticos deshabilitados. No otorgar permisos para sortear un error. Mantener el RLS explícito; no dar por confirmado visualmente el modo automático. Fuentes oficiales: [SQL Editor/funciones](https://supabase.com/docs/guides/database/functions), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) y [esquemas](https://supabase.com/docs/guides/api/using-custom-schemas).
 
-Siguen pendientes aun si las 69 pasan: autenticación efectiva, autorización por identidad/columnas, eliminación Auth con triggers bajo el rol gestor, políticas de negocio, Storage privado/MIME/EXIF/retención, concurrencia multi-sesión y verificación desde clientes ordinarios. No ejecutar el adaptador Auth ni borrar usuarios para experimentar.
+Tras las 69 aprobadas reportadas siguen pendientes: autenticación efectiva, autorización por identidad/columnas, eliminación Auth con triggers bajo el rol gestor, políticas de negocio, Storage privado/MIME/EXIF/retención, concurrencia multi-sesión y verificación desde clientes ordinarios. No ejecutar el adaptador Auth ni borrar usuarios para experimentar.
 
-## Resultado de esta entrega y próximo paso
-Git inicial limpio y fase 02.3.1 confirmada en 7f4815f. Generación local terminada y 15 pruebas Node aprobadas; 69 pruebas PostgreSQL sin ejecutar, cero operaciones remotas y cero instalaciones. Fuentes SQL originales y frontend/backend sin cambios.
+## Cierre documental y siguiente paso
 
-La preparación autorizada de fase 02.3.2 está lista; la validación real de esa misma fase queda pendiente de autorización específica. **Siguiente paso exacto:** autorizar únicamente la consulta de lectura database/supabase/002_preflight.sql en el proyecto indicado. Revisar su resultado antes de autorizar 01, luego 02 y, opcionalmente, 03. No hay autorización implícita de escritura remota.
+Este cierre registra evidencia proporcionada por el usuario y verifica fuentes localmente; no ejecuta SQL remoto. Los scripts generados conservan sus confirmaciones bloqueadas. No se modifican migraciones, datos, permisos, frontend ni backend, ni se instalan dependencias.
 
-## Registro local y commit recomendado
-Archivos nuevos para versionar: database/tools/build_supabase_runner.mjs, database/tools/supabase-sql.mjs, database/tools/build_supabase_runner.test.mjs, database/supabase/002_preflight.sql y database/supabase/003_verify.sql.
+El siguiente paso es revisar y registrar manualmente este cierre documental antes de autorizar la propuesta de lectura desde FastAPI descrita en arquitectura. No repetir los scripts de instalación, pruebas o carga sobre las tablas pobladas.
 
-Archivos existentes modificados: .gitignore, AGENTS.md, README.md, database/README.md, documentation/04_development_roadmap.md, documentation/07_codebase_guide.md y este documento. Son doce archivos candidatos. Los tres SQL derivados y manifest.json están ignorados; se regeneran desde fuentes revisadas y no contienen credenciales.
+Las pruebas de aplicación y el build no se repiten en este cierre porque solo cambia documentación. No se ensayan Auth, Storage, concurrencia ni acceso del futuro rol de aplicación: siguen pendientes de una fase autorizada.
 
-Verificaciones reales: 15 pruebas Node aprobadas, sin omisiones; comprobación de sintaxis JavaScript; revisión léxica de once archivos SQL, incluidas fuentes y derivados (no es parser PostgreSQL); 60 + 9 comprobaciones originales presentes; enlaces locales válidos; diff --check correcto; revisión de patrones comunes de secretos sin hallazgos, no auditoría exhaustiva; exclusiones correctas. Las seis fuentes SQL originales, frontend/backend y .env.example no cambiaron. No se repitieron las pruebas de aplicación/build porque esa aplicación no cambió.
+Verificaciones locales finales: 41 enlaces locales válidos; git diff --check sin errores; revisión de patrones comunes de secretos sin hallazgos y ningún .env real versionado (no es una auditoría exhaustiva). Se confirmaron las exclusiones de .env, entorno virtual, dependencias, build y derivados generados. Git inicial limpio en 7375f93; el cierre deja únicamente ocho archivos Markdown modificados, sin cambios en SQL ni aplicación.
 
-La generación local usa validation_id 5f6aeee4-ec86-48d7-9dae-565a7adcbc2c. Conservar su manifest.json para esta instalación. Es un identificador no secreto, no una credencial.
-
-Conviene realizar el commit manual de estos doce archivos ahora, antes de la primera operación remota, para fijar una versión revisada del ejecutor. No se ejecutaron commits ni pushes.
+Conviene un commit documental independiente; no se ejecutan commits ni pushes.
 
 Summary:
 ```text
-feat: add guarded Supabase validation runner
+docs: record PostgreSQL validation and demo data closure
 ```
 
 Description:
 ```text
-Agrega un generador local sin dependencias para migraciones, pruebas y semillas en SQL Editor.
-Conserva las 69 comprobaciones y añade guardas de destino, permisos y reversión de fixtures.
-Incluye preinspección y verificación de tablas, restricciones, triggers y RLS.
-Verifica el generador con 15 pruebas locales; la ejecución remota permanece pendiente.
+Registra la validación manual de Supabase proporcionada por el usuario y su Run ID.
+Distingue las 69 comprobaciones PostgreSQL de las 15 pruebas locales y documenta los 76 registros sintéticos.
+Actualiza el estado, las limitaciones y la propuesta de lectura de FastAPI con un rol dedicado.
+Conserva las migraciones validadas y los scripts locales bloqueados.
 ```

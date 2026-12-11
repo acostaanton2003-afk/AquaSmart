@@ -3,7 +3,9 @@
 Prototipo académico de gestión inteligente del recurso hídrico de Tecnologías Emergentes, CEUTEC Honduras, para una residencial ficticia en San Pedro Sula. Presupuesto objetivo: cero.
 
 ## Alcance y estado
-Fase 01 implementada: API FastAPI con GET /health, pantalla React/TypeScript/Vite, indicador de conexión real, pruebas y build. No hay integración de autenticación ni base de datos conectada a la aplicación. Fase 02.2 agrega SQL y 69 comprobaciones pendientes de ejecución real. Fase 02.3.2 prepara un generador local para SQL Editor y consultas de verificación. El usuario reporta un proyecto Supabase independiente ya creado; no se ha inspeccionado ni se han ejecutado operaciones remotas.
+La aplicación incluye FastAPI GET /health y React/TypeScript/Vite con indicador de conexión. La validación PostgreSQL en Supabase y la carga de 76 registros sintéticos se cerraron con resultados proporcionados por el usuario: migraciones aplicadas, 60 pruebas de integridad y 9 de reproducibilidad aprobadas. Codex no obtuvo esta evidencia mediante una conexión independiente.
+
+El registro completo, Run ID, inventario y límites están en [cierre de validación](documentation/09_supabase_setup.md). Las 15 pruebas locales del generador se distinguen de las 69 comprobaciones manuales en Supabase. FastAPI todavía no se conecta a la base; Auth, Storage, políticas de negocio y concurrencia siguen pendientes.
 
 Pendientes: dashboard, mapa interactivo, reportes y fotografías funcionales, sensores e infraestructura simulados, alertas por reglas explicables y realidad aumentada funcional prioritaria. No se presenta un modelo de ML entrenado. No hay integración oficial con Aguas de San Pedro ni control de equipos reales.
 
@@ -79,10 +81,12 @@ Verificación de fase 01: backend 3 pruebas aprobadas; frontend 4 aprobadas con 
 - [Guía de comprensión del código y revisión visual manual](documentation/07_codebase_guide.md)
 - [Diseño del modelo de datos — fase 02.1](documentation/08_database_design.md)
 - [SQL, semillas y pruebas de integridad — fase 02.2](database/README.md)
-- [Ejecutor Supabase e instrucciones exactas — fase 02.3.2](documentation/09_supabase_setup.md)
+- [Cierre de validación PostgreSQL, evidencia y ejecutor — fase 02.3.2](documentation/09_supabase_setup.md)
 - [Reglas permanentes](AGENTS.md)
 
-Fase 02.3.1 registrada en 7f4815f. Preparación local de fase 02.3.2 lista: 15 pruebas del generador aprobadas, sin dependencias nuevas. Validación real y cualquier operación remota pendientes de autorización específica. Las seis fuentes SQL originales permanecen intactas. No se instalaron mapas, gráficas, RA, ML o Docker.
+Ejecutor registrado en 7375f93. Fase 02.3.2 cerrada con validación/carga manuales reportadas por el usuario. Las fuentes SQL y confirmaciones locales permanecen intactas y bloqueadas. La demo ya contiene datos: no repetir instaladores, pruebas o carga inicial ni borrar datos para superar guardas.
+
+Siguiente fase propuesta, todavía sin implementar: [lectura del dashboard desde FastAPI con rol dedicado](documentation/03_architecture.md#propuesta-de-siguiente-fase-lectura-desde-fastapi). Requiere autorización. No se instalaron dependencias nuevas ni se implementaron mapas, gráficas, RA o ML.
 
 ## Trabajo con Git
 Antes y después de cada etapa, revisar el estado de Git. Al cerrar una etapa verificada, registrar sus cambios antes de acumular otra fase. El usuario realiza los commits manualmente en GitHub Desktop; el agente no ejecuta commits ni pushes automáticamente.

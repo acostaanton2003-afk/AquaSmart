@@ -1,5 +1,5 @@
 # Arquitectura y decisiones
-Estado: fase 01 implementa únicamente FastAPI /health, React/Vite, CORS local e integración. Fase 02.1 define el modelo y fase 02.2 agrega scripts SQL/fixtures/pruebas aún no ejecutados en PostgreSQL. Persistencia conectada y negocio pendientes.
+Estado: FastAPI /health y React/Vite funcionan sin conexión PostgreSQL. Las migraciones, validación y carga demostrativa en Supabase fueron ejecutadas manualmente y reportadas por el usuario; Codex no obtuvo evidencia mediante conexión independiente. Registro en [09_supabase_setup.md](09_supabase_setup.md). Integración de persistencia y negocio pendientes.
 
 ## Flujo y módulos
 Navegador React → API FastAPI → PostgreSQL de Supabase.
@@ -12,7 +12,7 @@ El diccionario y diagrama de referencia están en [08_database_design.md](08_dat
 
 El diseño refina el concepto inicial equipment en tanques/sensores concretos. La foto opcional se representa dentro de incidents en lugar de una tabla attachments; el marcador RA es un código único en tanks. Se conserva incident_events por el requisito de seguimiento con actor y hora. Consumo sigue siendo derivado del caudal de salida.
 
-La autorización 02.1 no incluye SQL, configuración Supabase ni cambios en la API. Fase 02.2 materializa estas reglas en scripts dentro de database/: FK compuestas para coherencia, triggers mínimos e historial de incidencias atómico. Las pruebas reales de PostgreSQL y la integración quedan pendientes; ver database/README.md desde la raíz del repositorio.
+La autorización 02.1 no incluye SQL, configuración Supabase ni cambios en la API. Fase 02.2 materializa estas reglas en scripts dentro de database/: FK compuestas para coherencia, triggers mínimos e historial de incidencias atómico. La validación estructural y carga fueron reportadas por el usuario en el cierre 02.3.2. La integración de FastAPI, Auth, Storage, políticas de negocio y concurrencia sigue pendiente.
 
 ## Decisiones técnicas
 | Tecnología | Decisión y criterio |
@@ -50,3 +50,21 @@ Consulta: 10 de diciembre de 2026. Condiciones sujetas a cambio; verificar de nu
 - [Vercel: límites de funciones](https://vercel.com/docs/functions/limitations) y [runtime Python](https://vercel.com/docs/functions/runtimes/python). Validar duración, tamaño y ejecución por solicitud.
 - [OpenStreetMap: política de mosaicos](https://operations.osmfoundation.org/policies/tiles/). Respetar atribución, caché y restricciones de uso.
 - [AR.js: documentación](https://ar-js-org.github.io/AR.js-Docs/). Referencia para la futura prueba de compatibilidad; no se ha validado en dispositivos.
+
+
+
+## Propuesta de siguiente fase: lectura desde FastAPI
+
+**Propuesta pendiente de autorización.** Primer flujo completo: un endpoint de lectura, por ejemplo GET /dashboard/summary, que recupere catálogo, últimas mediciones y alertas sintéticas desde Supabase. GET /health mantiene su significado de salud del proceso; no se convierte silenciosamente en una prueba de disponibilidad de base de datos.
+
+- Acceso: rol PostgreSQL dedicado, por ejemplo aquasmart_dashboard_reader, con LOGIN y sin propiedad de tablas, privilegios administrativos ni BYPASSRLS. No usar postgres como identidad permanente ni claves API privilegiadas. Autorizar únicamente CONNECT, USAGE del esquema y SELECT de las tablas/columnas necesarias (catálogo, sensores, lecturas y alertas). Excluir incidencias privadas, eventos, fotos y auth en el primer flujo. Auditar permisos efectivos/heredados, incluidos los de PUBLIC.
+- RLS: el rol nuevo necesitará políticas SELECT explícitas, limitadas a los datos sintéticos de la residencial demo. Con RLS habilitado, conceder SELECT sin política no hace visibles las filas. Mantener anon/authenticated restringidos y aquasmart fuera de Data API. Preparar una migración nueva y revisable al autorizarse; no editar las validadas. Referencia: [PostgreSQL RLS](https://www.postgresql.org/docs/current/ddl-rowsecurity.html).
+- Cliente mínimo: evaluar Psycopg 3 con SQL explícito y parámetros separados de los valores, sin interpolar entradas. Fijar una versión estable compatible con Python 3.13/Windows durante la implementación. Para pocas consultas iniciales, usar contextos de conexión acotados, cierre garantizado y timeouts; añadir un pool pequeño solo si la evidencia lo requiere. No se instala nada en este cierre. [Instalación oficial](https://www.psycopg.org/psycopg3/docs/basic/install.html).
+- Conexión: preferir el endpoint adecuado del diálogo Connect; evaluar pooler en modo sesión para Windows/red IPv4. Mantener TLS con validación del certificado y evitar complementos pagados. [Conexiones Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
+- Configuración: variables de entorno privadas del servidor para host, puerto, base, usuario dedicado, contraseña y TLS. Cargar/validar explícitamente; el backend actual no carga .env. Versionar solo referencias necesarias en una plantilla, nunca secretos o cadenas reales; ningún secreto en VITE_. No pedir valores privados en chat.
+- Separación mínima: app/config.py valida configuración; app/database.py gestiona la conexión; repositories/dashboard.py contiene SQL parametrizado; services/dashboard.py coordina agregaciones; schemas/dashboard.py define respuestas Pydantic; routes/dashboard.py valida parámetros y expone HTTP. Incorporar solo módulos que se utilicen, con dependencias explícitas/inyección simple, sin un framework adicional de abstracciones.
+- Concurrencia del servidor: si se adopta un cliente síncrono, usar rutas/dependencias síncronas apropiadas; evitar llamadas bloqueantes dentro de async def. [FastAPI](https://fastapi.tiangolo.com/async/).
+- Respuestas: consultas acotadas y paginación para históricos, unidades explícitas, origen SIMULADO y fecha de última lectura. Los fixtures históricos no se presentan como telemetría en vivo. No agregar escritura, simulador, Auth, Storage ni frontend de dashboard en este primer permiso.
+- Pruebas: configuración inválida sin revelar secretos, repositorios parametrizados, servicio con repositorio falso, endpoint con dependencia de prueba y manejo de timeout/error. Después de autorización específica, integración de solo lectura con el rol dedicado, verificación de políticas/permisos y rechazo de escritura en un entorno de prueba autorizado. Las suites originales exigen tablas vacías y ausencia de políticas; no se fuerzan sobre la demo persistente ni se modifican para eludir esos requisitos.
+
+Criterio de cierre propuesto: un GET recupera datos reales de PostgreSQL con el rol dedicado y conserva el etiquetado sintético; errores y pruebas son reproducibles, no hay cambios de datos ni permisos de escritura y /health continúa funcionando. Objetivo de costo cero usando herramientas gratuitas y el plan informado, sujeto a cuotas vigentes. Sin plazos, responsables o gastos inventados. La creación del rol, sus políticas, nuevas dependencias y cualquier operación remota requieren autorización en esa siguiente fase.

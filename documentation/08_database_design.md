@@ -2,13 +2,13 @@
 
 ## Estado y lectura educativa
 
-Diseño aprobado en fase 02.1; fase 02.2 agrega scripts SQL, sin ejecución real ni base configurada. La sección siguiente registra los ajustes y prevalece sobre formulaciones futuras del diseño histórico. El código sigue limitado al flujo GET /health. Alcance y aceptación funcional en [alcance](01_project_scope.md) y [requisitos](02_requirements.md); arquitectura en [03_architecture.md](03_architecture.md); reglas generales de protección en [seguridad](05_security_guidelines.md).
+Diseño aprobado en fase 02.1 y materializado en fase 02.2. La validación y carga posterior en Supabase fueron ejecutadas manualmente y reportadas por el usuario; Codex no se conectó independientemente. La evidencia vigente y sus límites están en [09_supabase_setup.md](09_supabase_setup.md). Las secciones de preparación/cierre de fases anteriores se conservan como historial. FastAPI sigue limitado a GET /health sin conexión PostgreSQL. Alcance y aceptación funcional en [alcance](01_project_scope.md) y [requisitos](02_requirements.md); arquitectura en [03_architecture.md](03_architecture.md); reglas generales de protección en [seguridad](05_security_guidelines.md).
 
 Una tabla agrupa elementos de una misma clase. Una clave primaria (PK) identifica una fila; una clave foránea (FK) enlaza una fila existente de otra tabla. Una relación 1:N permite que un padre tenga varios hijos. Por ejemplo: una residencial contiene sectores; un sector contiene un tanque; el tanque tiene sensores; cada sensor acumula lecturas. Una incidencia es un reporte humano, mientras una alerta es una sospecha automática basada en reglas.
 
-## Implementación preparada en fase 02.2
+## Registro histórico de preparación en fase 02.2
 
-Los scripts están en [database/README.md](../database/README.md), con orden, ejemplos SELECT/JOIN, semillas y pruebas. No se ejecutaron en PostgreSQL: no se detectó un entorno local en PATH, servicios o rutas habituales. Esta sección actualiza las decisiones del diseño 02.1; las verificaciones de cierre 02.1 más abajo se conservan como registro histórico.
+Los scripts están en [database/README.md](../database/README.md), con orden, ejemplos SELECT/JOIN, semillas y pruebas. Durante aquella fase no se ejecutaron en PostgreSQL por falta de entorno local; el cierre manual posterior se documenta en 09_supabase_setup.md. Esta sección actualiza las decisiones del diseño 02.1; las verificaciones de cierre 02.1 más abajo se conservan como registro histórico.
 
 - Se utiliza el esquema propio aquasmart y las ocho tablas aprobadas.
 - incidents.source distingue user_report de demo_seed. Un reporte humano nuevo requiere reporter_id; los fixtures tienen autor/actor nulos y no crean identidades Auth.
@@ -24,7 +24,7 @@ Los scripts están en [database/README.md](../database/README.md), con orden, ej
 ### Fixtures y validación pendiente
 Cantidades previstas: 1 residencial, 3 sectores, 3 tanques, 9 sensores, 48 lecturas, 3 incidencias, 6 eventos y 3 alertas. La ampliación de un tanque a tres da contenido a los tres sectores pedidos, sin multitenencia. Los UUID y fechas son fijos; tres eventos iniciales se crean automáticamente. Datos/fotos personales excluidos; fotos nulas. Las alertas son fixtures precalculados, no resultados de un motor.
 
-Se prepararon 60 comprobaciones de integridad y 9 de reproducibilidad, todas con guardas de base aislada y ROLLBACK. Ejecución real: 0; compatibilidad, concurrencia y permisos bajo identidades reales pendientes. No se usó SQLite ni se instalaron herramientas globales. Ver [database/README.md](../database/README.md) para límites y comandos.
+Se prepararon 60 comprobaciones de integridad y 9 de reproducibilidad, todas con guardas de base aislada y ROLLBACK. Al cierre histórico 02.2 la ejecución real era 0. El usuario confirmó después las 69 comprobaciones y carga persistente; concurrencia e identidades reales siguen pendientes. No se usó SQLite ni se instalaron herramientas globales. Ver [database/README.md](../database/README.md) para límites y comandos.
 
 
 ## Evaluación crítica y entidades recomendadas

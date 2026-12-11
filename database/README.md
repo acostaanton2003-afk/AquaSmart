@@ -1,12 +1,14 @@
-# Base de datos de AquaSmart — fase 02.2
+# Base de datos de AquaSmart
 
 ## Estado y propósito
 
-Actualización 02.3.2: fase 02.3.1 registrada en 7f4815f. El usuario creó manualmente aquasmart-validation (referencia pública edetpdjblacfooheyvsa), sin comprobación remota por el agente. El generador local para SQL Editor ya está preparado y probado; consultar [archivos, orden y resultados esperados](../documentation/09_supabase_setup.md). No ejecutar remotamente sin autorización específica y comprobar destino. Las fuentes SQL y guardas locales siguen intactas.
+Cierre 02.3.2: el usuario confirmó manualmente migraciones, 69/69 comprobaciones, reversión de fixtures y carga persistente de 76 registros sintéticos en Supabase. **La evidencia remota fue proporcionada por el usuario; Codex no la obtuvo mediante conexión independiente.** El registro canónico con Run ID, controles reportados y límites está en [09_supabase_setup.md](../documentation/09_supabase_setup.md).
 
-Scripts PostgreSQL 14+ preparados; **no ejecutados contra PostgreSQL en esta fase**. No se detectaron psql/postgres/pg_ctl en PATH, servicios PostgreSQL ni las carpetas habituales de instalación en Windows. Docker está instalado, pero no se inició ni se usó como sustituto. No se instalaron herramientas o dependencias.
+La demo ya contiene datos. Conservar bloqueos y no repetir instalación, suites o carga inicial sobre ella. Las suites exigen tablas vacías y ausencia de políticas de negocio; no eliminar datos ni debilitar guardas. Las consultas de lectura siguen requiriendo autorización específica si las ejecuta el agente.
 
-Los scripts definen ocho tablas; su existencia remota no está comprobada. No hay conexión con FastAPI ni cambios en GET /health. Compatibilidad efectiva PostgreSQL/Supabase pendiente de ejecutar y verificar. Las 15 pruebas locales del generador no son las 69 comprobaciones SQL.
+Historial de preparación: en fase 02.2 se escribieron los scripts PostgreSQL 14+ sin ejecutarlos por falta de entorno local. Posteriormente el usuario los ejecutó mediante el bundle en Supabase SQL Editor; PostgreSQL 17.12 fue informado durante el preflight. No se instaló un servidor local ni herramientas globales.
+
+Los inventarios reportados son ocho tablas con RLS, ocho funciones SECURITY INVOKER con search_path y trece triggers activos; corresponden a las fuentes locales. La validación estructural reportada no cubre todavía Auth, Storage, políticas de negocio, concurrencia ni conexión FastAPI. Las 15 pruebas locales del generador se ejecutan aparte de las 69 comprobaciones SQL manuales.
 
 ## Organización y orden
 
@@ -78,7 +80,7 @@ No insertar manualmente el evento inicial después de crear una incidencia: ya l
 | incident_events | 6 |
 | alerts | 3 |
 
-Son cantidades previstas por el script, no conteos obtenidos de una base ejecutada. Cada tanque tiene nivel, caudal de entrada y caudal de salida. Ocho sensores tienen seis muestras a intervalos de cinco segundos; el sensor de salida del tercer tanque no tiene recepción. Las incidencias terminan en open, in_progress y resolved. Hay alertas de nivel critical, posible fuga warning y desconexión warning.
+Son las cantidades previstas por las fuentes locales y coinciden con los conteos finales proporcionados por el usuario; suman 76. La procedencia y evidencia remota están centralizadas en la guía de cierre enlazada arriba. Cada tanque tiene nivel, caudal de entrada y caudal de salida. Ocho sensores tienen seis muestras a intervalos de cinco segundos; el sensor de salida del tercer tanque no tiene recepción. Las incidencias terminan en open, in_progress y resolved. Hay alertas de nivel critical, posible fuga warning y desconexión warning.
 
 Las alertas son fixtures precalculados con evidencia, no resultado de un motor implementado. Se evalúan conceptualmente en 2026-12-10T18:00:27Z. Las fechas históricas no representan conectividad actual. No hay fotos: las referencias y metadatos son NULL. Los códigos tank-demo-01 a tank-demo-03 identifican tanques, pero no existen marcadores/experiencias RA implementados.
 
@@ -146,7 +148,7 @@ No sumar valores L/min directamente. Para cada sensor outlet ordenar por measure
 
 - En scripts: esquema propio, RLS en ocho tablas sin políticas permisivas, revocación PUBLIC en esquema/tablas/funciones, funciones SECURITY INVOKER con search_path fijo y sin extensiones. Protección estructural mediante constraints/triggers.
 - Preparado: UUID de autor/actor, rutas privadas validadas y adaptador Auth separado. Los roles no reciben grants automáticamente.
-- Pendiente: ejecutar y validar SQL, conectar Auth, verificar tokens, roles operator/simulator, políticas RLS de negocio, pruebas de acceso con roles reales, exposición pública sanitizada, bucket privado, verificación de bytes/MIME, EXIF, limpieza/retención y URLs firmadas.
+- Pendiente: conectar FastAPI con un rol dedicado, integrar Auth, verificar tokens, roles operator/simulator, políticas RLS de negocio, pruebas de acceso con identidades reales, exposición pública sanitizada, bucket privado, bytes/MIME, EXIF, retención y URLs firmadas. No exponer aquasmart mediante Data API ni usar postgres como identidad permanente de aplicación.
 - RLS no limita al propietario/superusuario por defecto. Un administrador puede alterar triggers o truncar tablas; no usar esa identidad como acceso ordinario de aplicación.
 - Una ruta validada no demuestra que exista un archivo ni que sea seguro. Una FK no elimina objetos Storage.
 - La anonimización de autor/actor se permite estructuralmente para SET NULL; limitar quién puede solicitarla sigue siendo responsabilidad de permisos/operaciones de integración.
@@ -156,11 +158,11 @@ No sumar valores L/min directamente. Para cada sensor outlet ordenar por measure
 
 Leer primero el diccionario y 001; luego 002 para reglas entre filas. No editar una migración ya aplicada: agregar 003_nombre_descriptivo.sql, con BEGIN/COMMIT, estrategia conservadora y pruebas de rechazo/aceptación. Nunca desactivar constraints o triggers para hacer pasar semillas. No agregar SQL Auth al esquema general.
 
-Actualizar diseño, guía del código y esta documentación con cada cambio. Antes de recomendar commit, revisar Git y secretos. No ejecutar operaciones remotas de fase 02.3.2 sin autorización específica y comprobación de destino. La siguiente etapa debe priorizar ejecutar estas migraciones y pruebas en PostgreSQL real antes de conectar FastAPI.
+Actualizar diseño, guía del código y esta documentación con cada cambio. Antes de recomendar commit, revisar Git y secretos. No ejecutar operaciones remotas sin autorización específica y comprobación de destino. La siguiente conexión de solo lectura está propuesta en arquitectura, sin implementar. Las migraciones validadas no se editan: cualquier ampliación de rol/políticas requiere una nueva migración autorizada.
 
-## Evidencia de esta fase
+## Evidencia actual e historial
 
-69 comprobaciones SQL preparadas; **0 ejecutadas en PostgreSQL** por ausencia de entorno local detectado. No hay pruebas SQL aprobadas ni compatibilidad real certificada. Solo revisión estática de scripts, documentación, referencias y Git; no se utilizó SQLite ni se instaló un parser para simular validación del motor.
+El resultado vigente es el cierre manual proporcionado por el usuario y registrado en 09_supabase_setup.md. En fase 02.2 solo se hizo revisión estática y la ejecución SQL estaba pendiente; ese estado histórico se conserva a continuación, no describe el estado posterior al cierre 02.3.2.
 
 ## Cierre y commit de fase 02.2
 
@@ -168,7 +170,7 @@ Git inicial limpio; fase 02.1 confirmada en 54aae06 (docs: design the AquaSmart 
 
 Verificaciones realmente ejecutadas: inspección del entorno, revisión estática léxica de seis archivos SQL (comillas/bloques/paréntesis), presencia de ocho tablas y 69 llamadas de comprobación, enlaces locales, exclusiones de Git y patrones comunes de secretos sin hallazgos. La revisión léxica no es un parser SQL ni valida semántica PostgreSQL. No hubo cambios de dependencias o configuración frontend/backend. Las pruebas de aplicación y build no se repitieron porque no se modificó ese código.
 
-Pendientes: las 69 comprobaciones en motor real, aplicar migraciones/semillas, demostrar concurrencia multi-sesión y verificar identidad/roles/Storage cuando se autorice su integración. Cero pruebas SQL ejecutadas; no afirmar que están aprobadas.
+Estado histórico al cerrar 02.2: las 69 comprobaciones y la aplicación de migraciones/semillas estaban pendientes; la validación posterior 02.3.2 fue reportada por el usuario y está registrada arriba. Concurrencia e integración de identidad/roles/Storage siguen pendientes.
 
 Conviene realizar ahora un commit pequeño e independiente, registrando explícitamente esta limitación. El usuario lo hará en GitHub Desktop; no se ejecutaron commits ni pushes.
 
