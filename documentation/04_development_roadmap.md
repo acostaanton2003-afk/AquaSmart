@@ -6,7 +6,9 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 00: planificación | Alcance, requisitos, arquitectura, seguridad e higiene del repositorio | Documentos revisados, enlaces y Git comprobados; sin aplicaciones |
 | 01: entorno y estructura | Versiones compatibles, estructura mínima y herramientas de desarrollo | Frontend y backend mínimos ejecutables en Windows con instrucciones verificadas; lockfiles versionados |
 | 01.1: organización y documentación | Formato legible del código y política de commits | Pruebas y build verificados; commit independiente recomendado |
-| 02: datos y backend | Migraciones, datos sintéticos, API y estrategia de acceso | Validación y permisos probados; persistencia reproducible |
+| 02.1: diseño de datos | Modelo, diccionario, relaciones y seguridad conceptual | Documentación coherente y revisada; sin SQL ni configuración externa |
+| 02.2: siguiente etapa de datos | Alcance de migraciones y pruebas de integridad por autorizar | No iniciada; requiere autorización específica |
+| 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
 | 03: frontend | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
 | 05: IoT simulado y alertas | Escenarios reproducibles y reglas | Casos normales, límites, desconexión y consumo probados |
@@ -34,4 +36,9 @@ Base local, /health, conexión React, pruebas y build verificados. Fase 01 compl
 ## Registro de Git y fase 01.1
 Las fases 00 y 01 se consolidaron manualmente en 6b1b33d, con Summary feat: initialize AquaSmart project foundation. Los cierres anteriores describen el estado que existía en ese momento.
 
-La fase 01.1 se limita a organización, legibilidad y documentación. No cambia el comportamiento de la aplicación ni agrega dependencias. Debe cerrarse con un commit independiente realizado por el usuario en GitHub Desktop antes de avanzar. La fase 02 continúa pendiente de autorización.
+La fase 01.1 se registró en d4dce8f (chore: improve code readability and maintainability). Se cerró con cambios de organización y documentación sin funcionalidades nuevas.
+
+## Cierre de fase 02.1
+Diseño documental en [08_database_design.md](08_database_design.md): ocho entidades de dominio, relaciones, diccionario, ejemplos y permisos conceptuales. Guía del código y arquitectura actualizadas. No se crearon migraciones, tablas, servicios ni dependencias. El flujo GET /health no cambió. Fase 02.2 no iniciada y pendiente de autorización específica.
+
+Recomendación: registrar ahora un commit documental independiente para esta etapa, antes de continuar.

@@ -77,9 +77,10 @@ Verificación de fase 01: backend 3 pruebas aprobadas; frontend 4 aprobadas con 
 - [Seguridad](documentation/05_security_guidelines.md)
 - [Entorno y verificación de fase 01](documentation/06_local_development.md)
 - [Guía de comprensión del código y revisión visual manual](documentation/07_codebase_guide.md)
+- [Diseño del modelo de datos — fase 02.1](documentation/08_database_design.md)
 - [Reglas permanentes](AGENTS.md)
 
-No se configuró Supabase ni se instalaron mapas, gráficas, RA, ML o Docker. Fase 02 pendiente de autorización. Las fases 00 y 01 están consolidadas en el commit 6b1b33d (feat: initialize AquaSmart project foundation), realizado por el usuario. La fase 01.1 organiza el código y actualiza documentación sin agregar funcionalidades.
+No se configuró Supabase ni se instalaron mapas, gráficas, RA, ML o Docker. Fase 02.1: diseño del modelo de datos documentado, sin implementación; fase 02.2 pendiente de autorización. Las fases 00 y 01 están consolidadas en el commit 6b1b33d (feat: initialize AquaSmart project foundation), realizado por el usuario. La fase 01.1 quedó registrada en d4dce8f (chore: improve code readability and maintainability).
 
 ## Trabajo con Git
 Antes y después de cada etapa, revisar el estado de Git. Al cerrar una etapa verificada, registrar sus cambios antes de acumular otra fase. El usuario realiza los commits manualmente en GitHub Desktop; el agente no ejecuta commits ni pushes automáticamente.

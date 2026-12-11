@@ -1,5 +1,5 @@
 # Arquitectura y decisiones
-Estado: arquitectura de fase 00; fase 01 implementa únicamente FastAPI /health, React/Vite, CORS local e integración. Persistencia y negocio pendientes.
+Estado: fase 01 implementa únicamente FastAPI /health, React/Vite, CORS local e integración. Fase 02.1 define el diseño relacional, sin implementación. Persistencia y negocio pendientes.
 
 ## Flujo y módulos
 Navegador React → API FastAPI → PostgreSQL de Supabase.
@@ -7,14 +7,12 @@ FastAPI organiza módulos de equipos, lecturas, incidencias, alertas y acceso, d
 
 React no recibe credenciales privilegiadas. FastAPI verifica identidad y autorización en cada escritura. La implementación decidirá acceso a datos con identidad de usuario y RLS; no usar una clave privilegiada para eludir permisos. Operaciones administrativas, si fueran necesarias, quedan en servidor y con autorización explícita.
 
-## Modelo conceptual
-- equipment: identificación, tipo, coordenadas sintéticas y metadatos.
-- readings: equipo, fecha UTC, nivel, caudal y origen simulado.
-- incidents: descripción, ubicación, estado, autor y fechas.
-- incident_events: transición, actor y fecha para seguimiento.
-- attachments: referencia privada a objeto, tipo, tamaño e incidencia.
-- alerts: equipo, regla, evidencia, apertura y cierre.
-Migraciones, restricciones y contratos se diseñarán en fase 02. Consumo es un cálculo derivado; evitar almacenar valores redundantes antes de justificarlo.
+## Modelo relacional diseñado en fase 02.1
+El diccionario y diagrama de referencia están en [08_database_design.md](08_database_design.md). Se recomiendan residentials, sectors, tanks, sensors, sensor_readings, incidents, incident_events y alerts; auth.users es una dependencia futura de identidad.
+
+El diseño refina el concepto inicial equipment en tanques/sensores concretos. La foto opcional se representa dentro de incidents en lugar de una tabla attachments; el marcador RA es un código único en tanks. Se conserva incident_events por el requisito de seguimiento con actor y hora. Consumo sigue siendo derivado del caudal de salida.
+
+La autorización 02.1 no incluye SQL, configuración Supabase ni cambios en la API. Las restricciones entre tablas y las operaciones transaccionales se concretarán en una fase de implementación autorizada.
 
 ## Decisiones técnicas
 | Tecnología | Decisión y criterio |
@@ -43,6 +41,7 @@ Frontend público HTTPS; API bajo HTTPS y CORS restringido. Confirmar estrategia
 - ADR-003 (actualizada en fase 01): RA funcional prioritaria y aislada; evaluar alternativas gratuitas ante incompatibilidad. ML entrenado fuera del MVP; reglas explicables inicialmente.
 - ADR-004: cero gasto como restricción; cualquier cambio de proveedor o coste exige revisión.
 - ADR-005: escritura compartida autenticada; evitar abuso de una demo pública.
+- ADR-006 (fase 02.1): ocho entidades de dominio, un marcador por tanque y una foto por incidencia; UUID, timestamptz y coordenadas convencionales. Sin PostGIS ni multitenencia avanzada. Diccionario, integridad y seguridad conceptual en 08_database_design.md.
 
 ## Fuentes oficiales y restricciones revisadas
 Consulta: 10 de diciembre de 2026. Condiciones sujetas a cambio; verificar de nuevo al desplegar.
