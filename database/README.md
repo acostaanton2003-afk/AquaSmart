@@ -1,5 +1,7 @@
 # Base de datos de AquaSmart
 
+Fase 03.1: se preparó [004_dashboard_reader.sql](supabase/004_dashboard_reader.sql), independiente y bloqueado, con rol NOLOGIN, columnas mínimas y políticas SELECT para la demo. No fue ejecutado. Las migraciones validadas y la carga de 76 registros no cambian. [Preparación manual y API](../documentation/10_monitoring_api.md).
+
 ## Estado y propósito
 
 Cierre 02.3.2: el usuario confirmó manualmente migraciones, 69/69 comprobaciones, reversión de fixtures y carga persistente de 76 registros sintéticos en Supabase. **La evidencia remota fue proporcionada por el usuario; Codex no la obtuvo mediante conexión independiente.** El registro canónico con Run ID, controles reportados y límites está en [09_supabase_setup.md](../documentation/09_supabase_setup.md).

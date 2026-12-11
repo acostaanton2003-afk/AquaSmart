@@ -11,7 +11,8 @@ Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conoc
 | 02.3.1: preparación de Supabase | Compatibilidad revisada y plan de aislamiento/validación | Guía documental lista; sin proyectos, instalaciones ni SQL ejecutado |
 | 02.3.2: validación PostgreSQL | Validación y carga manuales completadas según evidencia del usuario | Cierre registrado; siguiente conexión de lectura solo propuesta, sin implementar |
 | 02: datos y backend (continuación) | Migraciones, datos sintéticos, API y estrategia de acceso | Implementación y permisos en etapas posteriores autorizadas |
-| 03: frontend | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
+| 03.1: API de monitoreo | Conector y endpoints de lectura preparados localmente | Pruebas simuladas aprobadas; rol SQL bloqueado e integración remota pendiente |
+| 03: frontend (posterior) | Dashboard adaptable e historial | Unidades, carga, vacío y errores verificables con datos de prueba |
 | 04: mapa e incidencias | Mapa, fotos y seguimiento | Reportar y resolver incidencia; permisos y alternativa manual comprobados |
 | 05: IoT simulado y alertas | Escenarios reproducibles y reglas | Casos normales, límites, desconexión y consumo probados |
 | 06: RA | RA funcional prioritaria; alternativa gratuita si AR.js falla | Un marcador en teléfono acordado, con ficha alternativa y limitaciones documentadas |
@@ -63,4 +64,4 @@ Preparación autorizada completada. No se ejecutaron operaciones remotas ni se c
 
 La fase 02.3.2 queda documentada como completada manualmente según la evidencia del usuario: 69/69 comprobaciones, reversión de fixtures y 76 registros sintéticos persistidos. Codex no obtuvo evidencia mediante conexión independiente. El [registro canónico](09_supabase_setup.md) conserva Run ID, inventarios y límites.
 
-La [conexión de solo lectura desde FastAPI](03_architecture.md#propuesta-de-siguiente-fase-lectura-desde-fastapi) es únicamente una propuesta. Auth, Storage, políticas de negocio y concurrencia siguen pendientes. No se avanza sin autorización.
+Ese era el estado al cerrar 02.3.2. La fase 03.1 posterior implementa localmente el [conector y API](10_monitoring_api.md), con SQL nuevo de lectura bloqueado y validación remota pendiente. Auth, Storage, concurrencia y dashboard siguen pendientes. No se avanza sin autorización.

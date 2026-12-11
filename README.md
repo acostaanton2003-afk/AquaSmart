@@ -5,7 +5,7 @@ Prototipo académico de gestión inteligente del recurso hídrico de Tecnología
 ## Alcance y estado
 La aplicación incluye FastAPI GET /health y React/TypeScript/Vite con indicador de conexión. La validación PostgreSQL en Supabase y la carga de 76 registros sintéticos se cerraron con resultados proporcionados por el usuario: migraciones aplicadas, 60 pruebas de integridad y 9 de reproducibilidad aprobadas. Codex no obtuvo esta evidencia mediante una conexión independiente.
 
-El registro completo, Run ID, inventario y límites están en [cierre de validación](documentation/09_supabase_setup.md). Las 15 pruebas locales del generador se distinguen de las 69 comprobaciones manuales en Supabase. FastAPI todavía no se conecta a la base; Auth, Storage, políticas de negocio y concurrencia siguen pendientes.
+El registro completo, Run ID, inventario y límites están en [cierre de validación](documentation/09_supabase_setup.md). Las 15 pruebas locales del generador se distinguen de las 69 comprobaciones manuales en Supabase. La fase 03.1 implementa localmente el conector PostgreSQL y API de lectura protegida; la conexión real y el SQL del rol permanecen pendientes de autorización y ejecución. Auth, Storage y concurrencia siguen pendientes.
 
 Pendientes: dashboard, mapa interactivo, reportes y fotografías funcionales, sensores e infraestructura simulados, alertas por reglas explicables y realidad aumentada funcional prioritaria. No se presenta un modelo de ML entrenado. No hay integración oficial con Aguas de San Pedro ni control de equipos reales.
 
@@ -41,7 +41,7 @@ Set-Location frontend
 npm.cmd run dev
 ```
 
-Abrir http://127.0.0.1:5173. El indicador consulta http://127.0.0.1:8000/health y permite reintentar. Si no hay respuesta en cinco segundos, muestra indisponibilidad. Detener cada servidor con Ctrl+C. Vite exige el puerto 5173 para no desviarse de los orígenes CORS autorizados: http://127.0.0.1:5173 y http://localhost:5173. CORS permite GET, sin credenciales.
+Abrir http://127.0.0.1:5173. El indicador consulta http://127.0.0.1:8000/health y permite reintentar. Si no hay respuesta en cinco segundos, muestra indisponibilidad. Detener cada servidor con Ctrl+C. Vite exige el puerto 5173 para no desviarse de los orígenes CORS autorizados: http://127.0.0.1:5173 y http://localhost:5173. CORS permite GET y el header Authorization desde los dos orígenes locales, sin cookies de credenciales.
 
 Comprobación independiente:
 ```powershell
@@ -82,11 +82,12 @@ Verificación de fase 01: backend 3 pruebas aprobadas; frontend 4 aprobadas con 
 - [Diseño del modelo de datos — fase 02.1](documentation/08_database_design.md)
 - [SQL, semillas y pruebas de integridad — fase 02.2](database/README.md)
 - [Cierre de validación PostgreSQL, evidencia y ejecutor — fase 02.3.2](documentation/09_supabase_setup.md)
+- [API de monitoreo, configuración privada y pasos manuales — fase 03.1](documentation/10_monitoring_api.md)
 - [Reglas permanentes](AGENTS.md)
 
 Ejecutor registrado en 7375f93. Fase 02.3.2 cerrada con validación/carga manuales reportadas por el usuario. Las fuentes SQL y confirmaciones locales permanecen intactas y bloqueadas. La demo ya contiene datos: no repetir instaladores, pruebas o carga inicial ni borrar datos para superar guardas.
 
-Siguiente fase propuesta, todavía sin implementar: [lectura del dashboard desde FastAPI con rol dedicado](documentation/03_architecture.md#propuesta-de-siguiente-fase-lectura-desde-fastapi). Requiere autorización. No se instalaron dependencias nuevas ni se implementaron mapas, gráficas, RA o ML.
+Fase 03.1 preparada localmente: [API de monitoreo y preparación manual](documentation/10_monitoring_api.md). Incluye Psycopg 3, respuestas tipadas, consultas parametrizadas y pruebas sin Supabase. El SQL independiente del rol está bloqueado y la conexión deshabilitada por defecto. No se implementó el dashboard ni se realizaron operaciones remotas.
 
 ## Trabajo con Git
 Antes y después de cada etapa, revisar el estado de Git. Al cerrar una etapa verificada, registrar sus cambios antes de acumular otra fase. El usuario realiza los commits manualmente en GitHub Desktop; el agente no ejecuta commits ni pushes automáticamente.

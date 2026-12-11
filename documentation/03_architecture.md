@@ -1,5 +1,5 @@
 # Arquitectura y decisiones
-Estado: FastAPI /health y React/Vite funcionan sin conexión PostgreSQL. Las migraciones, validación y carga demostrativa en Supabase fueron ejecutadas manualmente y reportadas por el usuario; Codex no obtuvo evidencia mediante conexión independiente. Registro en [09_supabase_setup.md](09_supabase_setup.md). Integración de persistencia y negocio pendientes.
+Estado: FastAPI /health y React/Vite conservan su comportamiento. La fase 03.1 implementa localmente conector PostgreSQL y API de monitoreo; integración real pendiente. Procedimiento y contratos en [10_monitoring_api.md](10_monitoring_api.md). Las migraciones, validación y carga demostrativa en Supabase fueron ejecutadas manualmente y reportadas por el usuario; Codex no obtuvo evidencia mediante conexión independiente. Registro en [09_supabase_setup.md](09_supabase_setup.md). Integración de persistencia y negocio pendientes.
 
 ## Flujo y módulos
 Navegador React → API FastAPI → PostgreSQL de Supabase.
@@ -55,7 +55,7 @@ Consulta: 10 de diciembre de 2026. Condiciones sujetas a cambio; verificar de nu
 
 ## Propuesta de siguiente fase: lectura desde FastAPI
 
-**Propuesta pendiente de autorización.** Primer flujo completo: un endpoint de lectura, por ejemplo GET /dashboard/summary, que recupere catálogo, últimas mediciones y alertas sintéticas desde Supabase. GET /health mantiene su significado de salud del proceso; no se convierte silenciosamente en una prueba de disponibilidad de base de datos.
+**Registro histórico de la propuesta al cerrar 02.3.2.** La fase 03.1 autoriza e implementa el conector local y amplía el alcance a incidencias demo y datos de mapa, con acceso protegido. El rol y políticas aún no se aplican remotamente; ver 10_monitoring_api.md. La propuesta original era: un endpoint de lectura, por ejemplo GET /dashboard/summary, que recupere catálogo, últimas mediciones y alertas sintéticas desde Supabase. GET /health mantiene su significado de salud del proceso; no se convierte silenciosamente en una prueba de disponibilidad de base de datos.
 
 - Acceso: rol PostgreSQL dedicado, por ejemplo aquasmart_dashboard_reader, con LOGIN y sin propiedad de tablas, privilegios administrativos ni BYPASSRLS. No usar postgres como identidad permanente ni claves API privilegiadas. Autorizar únicamente CONNECT, USAGE del esquema y SELECT de las tablas/columnas necesarias (catálogo, sensores, lecturas y alertas). Excluir incidencias privadas, eventos, fotos y auth en el primer flujo. Auditar permisos efectivos/heredados, incluidos los de PUBLIC.
 - RLS: el rol nuevo necesitará políticas SELECT explícitas, limitadas a los datos sintéticos de la residencial demo. Con RLS habilitado, conceder SELECT sin política no hace visibles las filas. Mantener anon/authenticated restringidos y aquasmart fuera de Data API. Preparar una migración nueva y revisable al autorizarse; no editar las validadas. Referencia: [PostgreSQL RLS](https://www.postgresql.org/docs/current/ddl-rowsecurity.html).

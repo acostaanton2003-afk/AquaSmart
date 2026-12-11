@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Esta guía incorpora el cierre de validación PostgreSQL y carga sintética reportado por el usuario. Codex no se conectó independientemente a Supabase. El comportamiento del frontend/backend no cambió desde la fase 01.1: /health sigue sin consultar la base. Para instalación, versiones y comandos completos, consultar [README](../README.md). Para decisiones futuras, consultar [arquitectura](03_architecture.md); para resultados de ejecución, [registro de verificaciones](06_local_development.md). Mantener esta guía actualizada al finalizar cada fase.
+Esta guía incorpora el cierre de validación PostgreSQL y carga sintética reportado por el usuario. Codex no se conectó independientemente a Supabase. Fase 03.1 añade localmente API protegida de monitoreo y conector PostgreSQL, sin ejecutar integración remota. El frontend no cambió y /health sigue sin consultar la base. Para instalación, versiones y comandos completos, consultar [README](../README.md). Para decisiones futuras, consultar [arquitectura](03_architecture.md); para resultados de ejecución, [registro de verificaciones](06_local_development.md). Mantener esta guía actualizada al finalizar cada fase.
 
 ## Estructura actual y responsabilidades
 
@@ -9,7 +9,9 @@ Esta guía incorpora el cierre de validación PostgreSQL y carga sintética repo
 | AGENTS.md | Reglas permanentes, seguridad, fases y política de commits. |
 | README.md | Introducción, instalación, ejecución, pruebas y acceso a la documentación. |
 | .gitignore | Excluye secretos locales, entornos, dependencias, cachés y resultados de build. |
-| .env.example | Plantilla pública de VITE_API_BASE_URL; se copia a frontend/.env.local sin sobrescribir configuración existente. |
+| .env.example | Plantilla pública de VITE_API_BASE_URL; nunca contiene credenciales de base. |
+| backend/.env.example | Plantilla ficticia privada del servidor; copiar solo a backend/.env, ignorado. |
+| documentation/10_monitoring_api.md | Contratos, configuración, pruebas locales y procedimiento manual pendiente de autorización. |
 | documentation/01_project_scope.md | Alcance académico, MVP y riesgos. |
 | documentation/02_requirements.md | Requisitos de negocio y aceptación, todavía pendientes de implementación. |
 | documentation/03_architecture.md | Arquitectura y decisiones propuestas; distingue la base implementada del trabajo futuro. |
@@ -33,7 +35,16 @@ Esta guía incorpora el cierre de validación PostgreSQL y carga sintética repo
 | database/tests/002_seed_reproducibility.sql | Fuente de nueve comprobaciones de reproducibilidad, aprobadas según ejecución manual reportada. |
 | database/supabase/001_auth_references.sql | Adaptador futuro manual de FK a Auth; no ejecutado. |
 | backend/app/__init__.py | Define el paquete Python app; no contiene lógica de negocio. |
-| backend/app/main.py | Crea FastAPI, limita CORS, define HealthResponse y atiende GET /health. |
+| backend/app/main.py | Entrada Uvicorn: crea FastAPI, limita CORS, monta monitoreo y conserva /health. |
+| backend/app/config.py | Valida variables privadas, destino, rol dedicado, certificado y límites; sin conexión al importar. |
+| backend/app/database.py | Contexto de conexión TLS verify-full, timeouts, transacción de lectura y errores saneados. |
+| backend/app/repository.py | SELECT parametrizados y ámbito fijo de residencial sintética; ninguna escritura. |
+| backend/app/service.py | Transforma filas en contratos, resumen, puntos para mapa y paginación; no detecta anomalías. |
+| backend/app/schemas.py | Modelos Pydantic públicos con UUID, fechas, unidades y campos permitidos. |
+| backend/app/routes.py | Bearer privado, dependencias, validación y rutas /monitoring; sin autenticación de usuarios todavía. |
+| backend/tests/test_database.py | Configuración, TLS, parámetros y ciclo de conexión con dobles locales. |
+| backend/tests/test_monitoring.py | Contratos, errores, token y parámetros HTTP con repositorio simulado, sin Supabase. |
+| database/supabase/004_dashboard_reader.sql | Nuevo rol NOLOGIN y siete políticas SELECT, bloqueados hasta autorización. |
 | backend/tests/test_health.py | Tres pruebas: respuesta de salud, origen local permitido y origen externo sin autorización CORS. |
 | backend/pytest.ini | Indica carpeta de pruebas y ruta de importación local. |
 | backend/requirements-dev.txt | Versiones fijadas de dependencias backend, incluidas las de pruebas. |
@@ -72,7 +83,7 @@ flowchart LR
 4. Tras cinco segundos se aborta la solicitud. Al desmontar o reintentar, el efecto cancela la consulta anterior y evita actualizar un componente inactivo.
 5. El botón incrementa attempt, lo que repite el efecto. No existe sondeo automático: si el backend se detiene después de conectar, se detecta al volver a comprobar o recargar.
 
-CORS permite GET desde http://127.0.0.1:5173 y http://localhost:5173, sin credenciales. CORS regula el acceso de navegadores; no es autenticación. /health solo comprueba el proceso API, sin consultar base de datos ni servicios externos.
+CORS permite GET y Authorization desde http://127.0.0.1:5173 y http://localhost:5173, sin credenciales. CORS regula el acceso de navegadores; no es autenticación. /health solo comprueba el proceso API, sin consultar base de datos ni servicios externos.
 
 ## Conceptos aplicados
 
@@ -90,7 +101,7 @@ Seguir primero la instalación y los dos comandos de inicio del [README](../READ
 
 Para leer el código, recorrer index.html → main.tsx → App.tsx → api/health.ts → backend/app/main.py; después revisar las pruebas correspondientes. La configuración de la API vive en el backend; VITE_API_BASE_URL vive en frontend/.env.local y requiere reiniciar Vite si cambia. VITE_LIVE_TEST es una opción de pruebas, no una funcionalidad del producto.
 
-Antes de editar, revisar Git y AGENTS.md. Cambiar textos/estructura en App, presentación en CSS, consulta HTTP en api/health.ts o contrato de salud en main.py. Si cambia un contrato, actualizar cliente y pruebas juntos. Ejecutar pruebas y build siguiendo README y registrar resultados reales. El cierre actual solo registra evidencia y realiza verificaciones locales. No conectar la base ni agregar módulos de negocio sin autorizar la fase siguiente; toda operación remota requiere autorización específica y comprobar el destino. Actualizar esta guía al cerrar cada fase y proponer el commit manual correspondiente.
+Antes de editar, revisar Git y AGENTS.md. Cambiar textos/estructura en App, presentación en CSS, consulta HTTP en api/health.ts o contrato de salud en main.py. Si cambia un contrato, actualizar cliente y pruebas juntos. Ejecutar pruebas y build siguiendo README y registrar resultados reales. La fase 03.1 implementa el acceso de lectura localmente; toda operación remota sigue requiriendo autorización específica y comprobar el destino. Leer contratos y pasos en 10_monitoring_api.md antes de habilitar la conexión. Actualizar esta guía al cerrar cada fase y proponer el commit manual correspondiente.
 
 ## Revisión visual manual en navegador
 
@@ -113,4 +124,9 @@ SQL validado y datos persistidos según evidencia del usuario: [modelo relaciona
 
 Preparado localmente: [ejecutor Supabase](09_supabase_setup.md). Node ensambla migraciones, pruebas y semillas en tres archivos SQL Editor. Las fuentes originales permanecen intactas y contienen las 69 comprobaciones. La envoltura remota requiere confirmar referencia/UUID/hashes, propietario, tablas vacías, RLS y permisos. Cada suite se revierte mediante su bloque EXCEPTION y devuelve un resultado visible; no crea RPC permanente. Solo tras un resultado real de 69 se permite la carga persistente opcional. El usuario completó manualmente migraciones, suites y carga persistente; los resultados están registrados en 09_supabase_setup.md. Codex solo verificó fuentes, inventarios, hashes y bloqueos localmente.
 
-Pendiente: dashboard, series temporales, mapa real, reportes y fotografías funcionales, seguimiento, simulación IoT, alertas por reglas explicables, autenticación, conexión de persistencia con FastAPI, RA funcional prioritaria y despliegue. Infraestructura y sensores serán simulados. No existe modelo ML entrenado ni integración oficial con Aguas de San Pedro.
+Pendiente: dashboard, series temporales, mapa real, reportes y fotografías funcionales, seguimiento, simulación IoT, alertas por reglas explicables, autenticación, validación real de la conexión de FastAPI y sus políticas de lectura, RA funcional prioritaria y despliegue. Infraestructura y sensores serán simulados. No existe modelo ML entrenado ni integración oficial con Aguas de San Pedro.
+
+
+## Recorrido del backend de lectura (fase 03.1)
+
+Leer routes.py → service.py → repository.py → database.py; config.py obtiene variables privadas y schemas.py define el JSON público. El diagrama de flujo, endpoints y pasos manuales están en [10_monitoring_api.md](10_monitoring_api.md). Una conexión por solicitud usa TLS y una instantánea de solo lectura; el resumen agrupa siete consultas y conserva null para sensores sin muestras. Los tests sustituyen repositorio/conector; no certifican PostgreSQL remoto. Para modificar un contrato, actualizar esquema, consulta, servicio y prueba correspondiente. Mantener secretos en backend/.env o variables del proceso; nunca en frontend.

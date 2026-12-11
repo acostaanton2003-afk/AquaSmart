@@ -1,0 +1,138 @@
+# API de monitoreo — fase 03.1
+
+## Estado y alcance
+
+Implementación local preparada y probada con dobles de prueba. **No se ejecutó SQL remoto ni se validó una conexión real a Supabase en esta fase.** La validación anterior de 69 comprobaciones y 76 registros fue proporcionada por el usuario; se conserva en [09_supabase_setup.md](09_supabase_setup.md). No se reutilizan esos resultados como prueba de esta integración.
+
+La API solo lee datos sintéticos de la residencial 10000000-0000-4000-8000-000000000001. No escribe, no simula sensores en tiempo real y no calcula anomalías nuevas. Las alertas son precalculadas. El frontend sigue consultando únicamente /health. Dashboard, mapa visual, fotos, IoT, RA, Docker y despliegue no se implementan aquí.
+
+## Decisión técnica y flujo
+
+Psycopg 3.3.10, psycopg-binary 3.3.10 y su dependencia tzdata 2026.6 se instalaron solo en backend/.venv y quedaron fijados en requirements-dev.txt. El wheel CPython 3.13/Windows incluye libpq; no hace falta PostgreSQL completo, compilador, Docker, Supabase CLI ni ORM. Se reutilizan FastAPI, Pydantic y Pytest. No se añade pool, cargador dotenv ni framework de repositorios.
+
+[Compatibilidad e instalación de Psycopg](https://www.psycopg.org/install/). [Parámetros separados del SQL](https://www.psycopg.org/psycopg3/docs/basic/params.html). TLS usa verify-full y un archivo CA explícito: verifica cadena y nombre del servidor; nunca se reduce a require para superar errores. [Referencia PostgreSQL](https://www.postgresql.org/docs/17/libpq-connect.html).
+
+```mermaid
+flowchart LR
+    CLIENT["Cliente local autorizado"] -->|"Bearer privado"| ROUTE["routes.py: validación HTTP"]
+    ROUTE --> SERVICE["service.py: contratos y resumen"]
+    SERVICE --> REPO["repository.py: SELECT parametrizado"]
+    REPO --> DB["database.py: TLS y transacción READ ONLY"]
+    ENV["config.py: entorno privado"] --> DB
+    DB --> PG["Supabase: rol dedicado y RLS"]
+    PG -->|"Filas sintéticas"| REPO
+    REPO --> SERVICE
+    SERVICE -->|"JSON tipado"| CLIENT
+```
+
+Una solicitud abre una conexión, inicia REPEATABLE READ READ ONLY y la cierra al salir, incluso ante errores. El resumen agrupado usa siete SELECT en la misma instantánea: catálogo, última lectura por sensor, incidencias demo y alertas. Evita una consulta por sensor. /overview reduce las solicitudes HTTP del futuro dashboard a una; los endpoints específicos reutilizan ese resumen por simplicidad y también hacen siete SELECT, un coste aceptado para esta demo pequeña. No hay caché ni sondeo automático.
+
+## Endpoints y contratos
+
+Todos son GET. /health conserva exactamente status=ok sin depender de PostgreSQL.
+
+| Ruta | Contenido |
+| --- | --- |
+| /monitoring/overview | Resumen, sectores, tanques, sensores con última lectura, incidencias, alertas y puntos para mapa |
+| /monitoring/summary | Residencial y cantidades, incidencias abiertas, alertas activas y última fecha medida |
+| /monitoring/sectors | Sectores de la demo |
+| /monitoring/tanks | Tanques, capacidad, coordenadas y código del futuro marcador |
+| /monitoring/sensors | Sensores, tipo, rol, estado, unidad y última lectura o null |
+| /monitoring/sensors/{sensor_id}/readings | Historial paginado por sensor |
+| /monitoring/incidents | Incidencias demo sin autoría ni metadatos de fotografías |
+| /monitoring/alerts | Alertas sintéticas; no expone evidence arbitrario |
+| /monitoring/map | Puntos tipados residential/sector/tank/sensor/incident; no es un mapa visual |
+| /monitoring/database-health | SELECT 1; disponibilidad de conexión, no certificación de permisos del dashboard |
+
+Los modelos están en backend/app/schemas.py y el contrato OpenAPI se consulta localmente en /docs. UUID y fechas se serializan como texto ISO; valores numéricos como números JSON. Nivel en %, caudal en L/min y capacidad en m³, conforme al modelo aprobado. Última lectura significa la de mayor measured_at, no una medición en vivo. Un sensor sin muestras conserva latest_reading=null; no se inventa cero.
+
+Historial: start/end opcionales ISO 8601 con zona horaria, límites inclusivos, start<=end; limit entre 1 y 200 (100 por defecto), offset entre 0 y 10000 (0 por defecto). Orden descendente por fecha/id. Se pide una fila adicional para has_more, sin calcular un total completo. Devuelve sensor_id, unit, items, limit, offset, has_more y data_source=synthetic. La paginación por offset no garantiza estabilidad entre solicitudes si posteriormente hay nuevas lecturas; aquí los fixtures son fijos.
+
+Errores: 401 sin Bearer válido; 503 si falta token/configuración o falla PostgreSQL; 404 para residencial/sensor no visible; 422 para parámetros inválidos. Los errores operativos no incluyen mensajes del driver, host, usuario, contraseña ni trazas en la respuesta.
+
+## Acceso local y secretos
+
+Todas las rutas /monitoring exigen AQUASMART_MONITORING_TOKEN ASCII de al menos 32 caracteres. Es una barrera temporal de demo, no Supabase Auth, identidad por usuario ni autorización de producción. Generarlo aleatoriamente en un gestor de contraseñas; no reutilizar el ejemplo. El token nunca va en URLs, VITE_, Git, capturas ni informes. No habilitar logging de headers o depuración con secretos.
+
+Escuchar solo en 127.0.0.1. No publicar este backend sin una fase de autenticación/autorización apropiada y revisión de despliegue. CORS permite Authorization solo para los dos orígenes locales existentes y GET; CORS por sí mismo no autentica.
+
+La conexión está deshabilitada salvo AQUASMART_DB_ENABLED=true. No se comprueba la base al importar la aplicación ni al llamar /health. Configuración desde variables del proceso; no se carga .env automáticamente. Se acepta solo el rol dedicado y el proyecto autorizado: host directo db.edetpdjblacfooheyvsa.supabase.co o host de pooler *.pooler.supabase.com con usuario aquasmart_dashboard_reader.edetpdjblacfooheyvsa.
+
+## Preparación manual: detenerse antes de ejecutar remotamente
+
+**Este documento prepara los pasos; no autoriza su ejecución remota.** Solicitar primero revisión/autorización específica del SQL nuevo.
+
+1. Revisar database/supabase/004_dashboard_reader.sql completo. Es independiente de las migraciones validadas y permanece bloqueado localmente. Cotejar proyecto aquasmart-validation y /project/edetpdjblacfooheyvsa en la URL del panel; el nombre o database=postgres no prueban identidad. Confirmar aquasmart fuera de esquemas expuestos.
+2. Solo después de autorización, copiarlo completo a SQL Editor con rol postgres. En la copia del editor, cambiar únicamente confirmed_project_ref de RETYPE_PROJECT_REF_HERE a edetpdjblacfooheyvsa y confirmed_readonly_setup de false a true, una aparición de cada una. No cambiar el archivo local ni las demás guardas.
+3. Ejecutar el archivo completo en una solicitud. Se espera READONLY_ROLE_PREPARED_NOLOGIN. Comprueba marcador/Run ID/69, conteos exactos de 76, RLS y ausencia de rol/políticas antes de crear nada. Bloquea las tablas brevemente para comprobar los conteos sin carreras; cualquier error anterior al COMMIT revierte rol, permisos y políticas. Si falla, conservar el error saneado y detenerse; no borrar rol, datos ni guardas para repetir.
+4. El resultado esperado es un rol NOLOGIN, sin contraseña ni membresías, CONNECT, USAGE y SELECT solo en columnas requeridas de siete tablas. incident_events, reporter_id y columnas de fotos quedan excluidos; no hay permisos de escritura ni EXECUTE de funciones de dominio. Siete políticas SELECT específicas encadenan la residencial demo mediante RLS; incidencias limitadas a demo_seed y lecturas/alertas a simulated. No altera datos, permisos de anon/authenticated, Auth, Storage, Data API ni la marca de validación.
+5. Verificar con 003_verify.sql, previa autorización de lectura: los mismos 76 registros, ocho RLS, ocho funciones y trece triggers. Ahora aparecerían siete políticas específicas del rol, cambio intencional respecto al cierre histórico sin políticas; anon/authenticated deben permanecer restringidos. No volver a ejecutar las suites originales, que requieren tablas vacías y ausencia de políticas.
+6. **Paso separado pendiente:** activar LOGIN y contraseña del rol solo tras autorización. No usar la contraseña postgres como credencial de FastAPI. Una opción manual es ALTER ROLE aquasmart_dashboard_reader WITH LOGIN PASSWORD '<contraseña-generada-privadamente>'; ejecutada por el administrador en su sesión privada. No guardar esa sentencia con el valor real en archivos versionados ni compartirla; SQL Editor puede conservar historial y registros administrativos. Si se quiere evitar texto privado en el editor, acordar un cliente seguro con cambio interactivo de contraseña antes de este paso. No se preparó ni ejecutó un script de credenciales.
+7. En Connect copiar host/puerto reales del proyecto, sin adivinarlos por región. Para Windows con IPv4 usar shared pooler en modo sesión, puerto 5432, usuario aquasmart_dashboard_reader.edetpdjblacfooheyvsa; para conexión directa con IPv6 usar el host directo y usuario sin sufijo. No contratar IPv4. Obtener el certificado CA oficial correspondiente al endpoint y guardarlo fuera del repositorio. Si el certificado no valida, detenerse y revisar endpoint/CA; no rebajar TLS. [Conexiones oficiales](https://supabase.com/docs/guides/database/connecting-to-postgres), [roles y contraseñas](https://supabase.com/docs/guides/database/postgres/roles).
+8. Desde la raíz, preparar el archivo privado sin sobrescribir uno existente:
+```powershell
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+```
+   Editar backend/.env localmente: host, puerto, usuario dedicado, contraseña, ruta absoluta de CA y token. No usar comillas de envoltura con el cargador siguiente; cada línea es NOMBRE=valor y se separa solo en el primer =. Mantener ENABLED=false hasta autorizar la comprobación remota.
+
+Tras la autorización posterior de integración, cargar el archivo en **la terminal del backend**, sin imprimirlo:
+```powershell
+Get-Content backend/.env | ForEach-Object {
+    if ($_ -match '^(AQUASMART_[A-Z0-9_]+)=(.*)$') {
+        [Environment]::SetEnvironmentVariable($matches[1], $matches[2], 'Process')
+    }
+}
+# Solo después de autorizar la prueba remota y preparar el rol:
+$env:AQUASMART_DB_ENABLED = 'true'
+Set-Location backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Desde otra terminal privada, leer el token sin eco y consultar manualmente, **solo tras autorización**:
+```powershell
+$monitoringCredential = Read-Host 'Token privado de monitoreo' -AsSecureString
+$monitoringToken = [System.Net.NetworkCredential]::new('', $monitoringCredential).Password
+$monitoringHeaders = @{ Authorization = 'Bearer ' + $monitoringToken }
+Invoke-RestMethod http://127.0.0.1:8000/monitoring/database-health -Headers $monitoringHeaders
+Invoke-RestMethod http://127.0.0.1:8000/monitoring/overview -Headers $monitoringHeaders
+Remove-Variable monitoringToken, monitoringCredential, monitoringHeaders
+```
+
+Se esperaría status=ok y un resumen 1 residencial/3 sectores/3 tanques/9 sensores, 8 con lecturas; los demás campos dependen de los fixtures. Comprobar también rechazo sin token, historial, ausencia de campos privados y que ningún conteo persistente cambie. **Estos pasos no se ejecutaron.** SELECT 1 por sí solo no demuestra permisos de lectura/RLS; la prueba de /overview es necesaria.
+
+## Pruebas locales y límites
+
+Comandos desde la raíz:
+```powershell
+.\backend\.venv\Scripts\python.exe -m pytest -q backend/tests
+.\backend\.venv\Scripts\python.exe -m pip check
+```
+
+Resultado real local: 48 aprobadas, 0 fallidas, 0 omitidas; incluye las tres pruebas originales de salud. Se prueban contratos con repositorio falso, token, UUID/fechas/límites, paginación, null de lecturas faltantes, privacidad de respuesta, errores 503, parámetros separados, TLS/timeouts y cierre de conexión en éxito/fallo. Las pruebas de monitoreo sustituyen el conector para impedir acceso remoto. pip check correcto. Persiste la advertencia previa Starlette/HTTPX del cliente de pruebas; no se instalaron paquetes adicionales para silenciarla.
+
+El SQL nuevo solo recibió revisión estática; no se certifica su ejecución ni el comportamiento real de sus políticas en Supabase. También quedan pendientes CA/TLS real, credenciales/LOGIN, privilegios efectivos del proveedor (incluidos PUBLIC fuera del dominio), RLS bajo ese rol, latencia, errores de red y concurrencia real. default_transaction_read_only es defensa adicional, no reemplaza los permisos; un cliente puede cambiar ese valor, por eso se restringen tablas/columnas y funciones. No se conceden permisos nuevos en otros esquemas ni se modifican sus permisos PUBLIC.
+
+El presupuesto objetivo sigue siendo cero; las herramientas usadas no requieren pago. No se certifican cuotas ilimitadas ni costos de un despliegue aún no realizado.
+
+Para la defensa: explicar ruta HTTP → validación → servicio → SQL parametrizado → conexión TLS → RLS → respuesta tipada. Distinguir conexión real pendiente, pruebas simuladas locales, fixtures persistentes sintéticos y funcionalidades futuras. Esta guía ayuda a estudiar el código; no sustituye un ensayo de defensa ni implementa la futura guía completa de presentación.
+
+## Registro final local y commit
+
+Git inicial limpio en f752b6e. Este cierre deja nueve archivos modificados y once nuevos, todos dentro del alcance local de fase 03.1. Migraciones, semillas, suites SQL anteriores, generador, derivados y frontend permanecen intactos; hashes/manifiesto y bloqueos contrastados. El nuevo 004 también conserva ambas confirmaciones bloqueadas. Se revisaron 47 enlaces locales, sin enlaces rotos, patrones comunes de secretos ni .env reales entre archivos versionados/candidatos; no es una auditoría exhaustiva. git diff --check correcto.
+
+Uvicorn arrancó temporalmente en 127.0.0.1:8001 con la conexión deshabilitada: /health devolvió 200 y status=ok; /monitoring/overview devolvió 503 al faltar configuración del token. Se detuvo el servidor. Es una prueba HTTP local de arranque y bloqueo, no integración PostgreSQL. No se repitieron frontend/build ni las 69 comprobaciones remotas: frontend y SQL validado no cambiaron. No se realizaron commits ni pushes.
+
+Conviene registrar este conjunto funcional después de revisar el diff y antes de aplicar el rol remotamente o avanzar al dashboard. El commit incluye API, dependencias fijadas, pruebas, SQL bloqueado y documentación; no contiene credenciales.
+
+Summary:
+```text
+feat: add protected read-only monitoring API
+```
+
+Description:
+```text
+Implementa configuración privada y conexión PostgreSQL con TLS verificado y tiempos de espera.
+Agrega endpoints tipados de monitoreo e historial con consultas parametrizadas y acceso local protegido.
+Prepara un rol de lectura con permisos mínimos y políticas RLS en un script independiente bloqueado.
+Valida el backend con 48 pruebas locales sin Supabase y documenta la preparación manual pendiente.
+```
