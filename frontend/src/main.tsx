@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import './theme.css'
 import './styles.css'
+import './glass.css'
 import { initializeTheme } from './theme'
 
 initializeTheme()

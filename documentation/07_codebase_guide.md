@@ -1,6 +1,6 @@
 # Guía de comprensión del código de AquaSmart
 
-Estado vigente: fase 09, validación integral y entrega académica de la aplicación local con SQLite, diseño aprobado y lanzador Windows.
+Estado vigente: fase 10.1 experimental sobre fase 10 integrada, con aplicación local SQLite y lanzador Windows; pendiente de aprobación visual.
 Se reutiliza la semilla original; las nuevas mediciones y alertas solo viven en memoria.
 Guion, umbrales y limitaciones: [11_iot_demo.md](11_iot_demo.md). No se necesitan credenciales remotas.
 Instalación, comandos y verificación visual: [README](../README.md).
@@ -10,6 +10,24 @@ Las decisiones y procedimientos remotos anteriores se conservan en
 [10_monitoring_api.md](10_monitoring_api.md) y [09_supabase_setup.md](09_supabase_setup.md).
 
 ## Estructura y responsabilidades
+
+### Capa visual experimental 10.1
+
+`frontend/src/glass.css`, importado después de `styles.css` en `main.tsx`, contiene la
+presentación experimental: superficies, blur acotado, distribución interna de tanques,
+microinteracciones, scrollbars y movimiento decorativo. `theme.css` sigue siendo la única
+paleta de colores. No hay carpetas, dependencias ni configuración de ejecución nuevas.
+`SimulationPanel.tsx` expone `data-running` derivado de su estado existente y un punto
+decorativo con `aria-hidden`; su prueba verifica inicio/pausa. CSS usa ese atributo
+para actividad y reflejo del agua, conservando altura y valores accesibles del tanque.
+`HistoryChart.tsx` solo ajusta opacidad del relleno SVG; geometría y datos no cambian.
+
+Flujo: estado recibido por HTTP → atributo de presentación → CSS; preferencia de tema
+y almacenamiento siguen el diseño de fase 10. Pruebas: 33 frontend aprobadas, incluidas
+tres integraciones reales aisladas; TypeScript/Vite correctos. No se modificó backend.
+Evidencia, rendimiento medido, fallback y validación pendiente se centralizan en
+[sistema de temas](16_visual_themes.md#fase-101-experimento-glassiot).
+
 
 | Ubicación | Responsabilidad |
 | --- | --- |

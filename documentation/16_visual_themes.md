@@ -1,5 +1,80 @@
 # Fase 10: temas y modernización visual
 
+## Fase 10.1: experimento Glass/IoT
+
+Base: main limpio y sincronizado, PR #8 (7296950); rama `feat/glass-dashboard-experiment`.
+Se conserva la fase 10 integrada como referencia. Este experimento requiere aprobación
+visual del usuario antes de commit/PR; no se cambia de versión ni se descartan archivos
+automáticamente si el resultado no convence.
+
+### Decisiones de presentación
+
+- Paleta semántica menta/turquesa en oscuro y fondos claros con menta tenue en claro;
+  textos/estados mantienen contraste. No se cambian los significados de advertencia y crítico.
+- `glass.css` es una capa de presentación sobre los componentes existentes. Fondo con
+  dos degradados ambientales estáticos, bordes suaves y reflejo interior discreto.
+- Superficies de cristal con opacidad de aproximadamente 93 %. El fallback base es sólido.
+  `@supports` activa blur de 6 px únicamente en las cuatro tarjetas de indicadores y el
+  encabezado; los paneles grandes, formularios, mapa y tarjetas anidadas no usan blur.
+  En móvil se desactiva el blur. No hay filtros sobre fotos ni mosaicos OSM.
+- Detalles Bento en la composición interna de tanques: nivel y depósito alineados,
+  entrada/salida en celdas separadas y capacidad legible. No se reordenan los módulos.
+  La revisión de capturas detectó tarjetas demasiado estrechas a 768 px pese a no existir
+  overflow de página. Se corrigió con columnas auto-fit de ancho mínimo adaptable de
+  250 px, sin reducir el texto ni ocultar datos.
+- El reflejo se desplaza dentro del agua sin mover su límite superior ni cambiar altura,
+  porcentaje, cálculos o valores ARIA. Solo se anima cuando `data-running=true`, al igual
+  que el punto de actividad. Sin soporte de `:has`, el reflejo permanece estático.
+- Gráfico con relleno de mayor profundidad y sombra tenue; mismos puntos, escalas y valores.
+  Barras de desplazamiento conservan tamaño normal, foco visible y controles nativos.
+  Microinteracciones breves sin saltos de distribución; movimiento reducido desactiva
+  animaciones/transiciones. Modo de colores forzados utiliza superficies del sistema.
+
+### Verificaciones ejecutadas
+
+- 30 pruebas unitarias frontend aprobadas; después, suite completa con **33 aprobadas**,
+  incluidas tres integraciones HTTP reales aisladas. Se amplió la prueba existente de
+  simulación para verificar el atributo de actividad al iniciar y pausar.
+- TypeScript y Vite correctos. Sin paquetes nuevos ni cambios de backend/API/SQLite.
+- Edge headless: ambos temas a 1440/768/390/360 px y zoom 100 %, sin desbordamiento
+  horizontal ni excepciones JavaScript. Menú contraíble, móvil/Escape, teclado,
+  persistencia de tema, gráficos, mapa sin mosaicos, formularios y fotografía comprobados.
+- Flujo aislado: nivel bajo, posible desequilibrio, alerta, creación con PNG sintético,
+  seguimiento hasta Resuelto y restablecimiento que conserva el reporte. Borrador y foto
+  permanecen al cambiar tema. No se accedió a reportes del usuario.
+- Actividad y reflejo activos al iniciar, detenidos al pausar y desactivados con
+  `prefers-reduced-motion`. Se comprobó blur de 6 px en escritorio y ninguno en móvil.
+- Pares semánticos revisados: textos >=4.5:1, bordes/foco >=3:1. Texto secundario sobre
+  cristal compuesto con fondos del diseño: mínimo 5.52:1 claro y 6.86:1 oscuro. No es
+  una certificación exhaustiva de accesibilidad. La alternativa sólida se comprobó con
+  override de estilos en Edge; no se ejecutó un navegador antiguo sin soporte de blur.
+
+### Rendimiento y límites
+
+Una muestra real de 2.5 segundos con simulación activa en Edge headless produjo 136
+intervalos rAF: mediana 16.7 ms y percentil 95 de 16.8 ms. Es observación puntual del
+entorno local, con GPU deshabilitada; no mide coste GPU, batería ni rendimiento de un
+teléfono físico y no compara rigurosamente con la fase 10. La revisión de capturas mostró
+lectura estable; esa es una apreciación visual, no una medición de rendimiento.
+
+El CSS compilado pasó de 51.18 a aproximadamente 55.3 kB (gzip 14.38 a 15.3 kB);
+JavaScript se mantiene aproximadamente en 413.36 kB. Los efectos se limitan a evitar
+capas grandes/nested blur, partículas o filtros sobre todo el dashboard. No hay servicios
+ni solicitudes nuevas. Faltan revisión manual con GPU/dispositivo real, cámara física,
+lector de pantalla y cartografía externa disponible. Los mosaicos se desactivaron en
+automatización. Las pruebas usaron copia temporal, SQLite exclusivo y puertos 18090/15190.
+
+### Validación visual requerida
+
+Ejecutar `Iniciar-AquaSmart.bat` sin instalar nada adicional. Revisar a zoom 100 % los
+cuatro anchos y ambos temas: tanques, tablas, historial, mapa, formularios y fotografía.
+Iniciar/pausar simulación y comprobar que solo la actividad/reflejo se animan; activar
+movimiento reducido y repetir. Probar teclado, foco y menú móvil/contraíble. Comparar con
+fase 10 en GitHub antes de aprobar. Si la lectura o fluidez empeoran en el equipo de demo,
+no integrar este experimento; preservar la versión anterior y acordar ajustes puntuales.
+
+Los apartados siguientes conservan la explicación y evidencia histórica de fase 10.
+
 ## Decisión e implementación
 
 El diseño anterior conservaba una buena organización por módulos, pero sus colores
