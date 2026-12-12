@@ -23,11 +23,13 @@ it('selects, starts, pauses and resets using backend commands', async () => {
   fireEvent.change(screen.getByRole('combobox', { name: 'Escenario IoT' }), { target: { value: 'leak' } })
   fireEvent.click(screen.getByRole('button', { name: 'Iniciar simulación' }))
   await screen.findByText('En ejecución')
+  expect(screen.getByRole('region', { name: 'Control de simulación' }).getAttribute('data-running')).toBe('true')
   expect(request).toHaveBeenCalledWith('http://127.0.0.1:8000/monitoring/simulation', expect.objectContaining({
     method: 'POST', body: JSON.stringify({ action: 'start', scenario: 'leak' }), headers: { 'Content-Type': 'application/json' },
   }))
   fireEvent.click(screen.getByRole('button', { name: 'Pausar simulación' }))
   await screen.findByText('Pausada')
+  expect(screen.getByRole('region', { name: 'Control de simulación' }).getAttribute('data-running')).toBe('false')
   fireEvent.click(screen.getByRole('button', { name: 'Restablecer escenario' }))
   await waitFor(() => expect(refresh).toHaveBeenCalledTimes(3))
   expect((screen.getByRole('combobox', { name: 'Escenario IoT' }) as HTMLSelectElement).value).toBe('normal')

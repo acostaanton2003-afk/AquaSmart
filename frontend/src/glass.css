@@ -1,0 +1,77 @@
+/* Experimental presentation layer. Opaque surfaces remain the compatible baseline. */
+body {
+  background:radial-gradient(ellipse 70% 650px at 90% 0,var(--ambient-cyan),transparent),
+    radial-gradient(ellipse 60% 800px at 15% 400px,var(--ambient-mint),transparent),var(--canvas);
+}
+.stat-card,.tank-card,.panel {
+  background:var(--surface);
+  border-color:var(--glass-border);
+  box-shadow:inset 0 1px var(--glass-highlight),var(--card-shadow);
+}
+/* Only small, non-nested cards and the header blur; large/map/form panels do not. */
+@supports ((backdrop-filter:blur(6px)) or (-webkit-backdrop-filter:blur(6px))) {
+  .stat-card,.topbar {
+    background:var(--glass-surface);
+    -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(6px);
+  }
+  .tank-card,.panel { background:var(--glass-surface); }
+}
+.stat-card,.tank-card,.module-section { border-radius:18px; }
+.module-section { border-top-color:var(--module-accent); }
+.topbar { border-bottom-color:var(--glass-border); }
+.module-section .module-heading {
+  background:linear-gradient(115deg,var(--module-tint),var(--glass-surface));
+}
+.tank-section.module-section { background:var(--module-tint); }
+.tank-section .tanks-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); }
+.tank-card-top { align-items:flex-start; margin-bottom:8px; }
+.tank-card h3 { line-height:1.4; }
+.tank-card > p { font-size:12px; }
+.tank-visual-row { display:grid; grid-template-columns:100px minmax(0,1fr); gap:20px; margin:18px 0; }
+.tank-visual-row .tank-level { display:flex; flex-direction:column; align-items:flex-start; gap:3px; margin:0; }
+.tank-level strong { font-variant-numeric:tabular-nums; }
+.tank-level span { font-size:12px; }
+.tank-level small { margin-top:6px; font-size:12px; }
+.tank-flows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.tank-flows > span { padding:9px; background:var(--surface-raised); border-radius:10px; font-size:12px; }
+.tank-flows strong { font-size:14px; overflow-wrap:anywhere; }
+.tank-vessel { box-shadow:inset 0 0 14px var(--vessel-glow),0 3px 12px var(--ambient-cyan); }
+/* Highlight moves inside the water: its upper boundary and actual height never move. */
+.tank-water::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(110deg,transparent 25%,var(--vessel-lines) 50%,transparent 75%);
+  background-size:240% 100%; background-position:100% 0;
+}
+.simulation-activity { display:inline-flex; align-items:center; gap:8px; }
+.activity-dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.simulation-panel[data-running='true'] .activity-dot { animation:iot-activity 2.4s ease-in-out infinite; }
+.app-layout:has(.simulation-panel[data-running='true']) .tank-water::after { animation:water-light 7s ease-in-out infinite alternate; }
+@keyframes iot-activity { 50% { opacity:.45; } }
+@keyframes water-light { to { background-position:0 0; } }
+.history-chart polyline { filter:drop-shadow(0 2px 3px var(--chart-glow)); }
+.history-chart circle { filter:drop-shadow(0 1px 2px var(--chart-glow)); }
+* { scrollbar-width:auto; scrollbar-color:var(--scroll-thumb) var(--scroll-track); }
+/* Keep normal-size native scrollbars; decorate rather than shrinking the hit area. */
+::-webkit-scrollbar { width:14px; height:14px; }
+::-webkit-scrollbar-track { background:var(--scroll-track); }
+::-webkit-scrollbar-thumb { background:var(--scroll-thumb); border:3px solid var(--scroll-track); border-radius:10px; }
+.stat-card,.tank-card { transition:border-color .18s ease,box-shadow .18s ease; }
+button { transition:background-color .18s ease,border-color .18s ease,transform .18s ease; }
+@media (hover:hover) and (pointer:fine) {
+  .stat-card:hover,.tank-card:hover { border-color:var(--accent); box-shadow:inset 0 1px var(--glass-highlight),0 5px 18px var(--ambient-cyan); }
+  button:not(:disabled):hover { border-color:var(--accent); }
+  button:not(:disabled):active { transform:translateY(1px); }
+}
+@media (max-width:720px) {
+  /* Avoid mobile blur compositing; translucent cards still have a solid fallback. */
+  .stat-card,.topbar { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--surface); }
+  .tank-visual-row { gap:16px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none !important; transition:none !important; }
+}
+@media (forced-colors:active) {
+  .stat-card,.topbar,.tank-card,.panel { background:Canvas; backdrop-filter:none; border-color:CanvasText; }
+  .history-chart polyline,.history-chart circle { filter:none; }
+}

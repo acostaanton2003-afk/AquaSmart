@@ -2,6 +2,11 @@
 
 ## Arquitectura vigente al cierre de fase 10
 
+La fase 10.1 añade `glass.css` como capa experimental después de los estilos existentes.
+Solo SimulationPanel expone `running` como atributo de presentación para CSS; no incorpora
+reloj, polling adicional ni un segundo estado del simulador. Se conservan las capas
+descritas a continuación, sin dependencias o cambios de contratos.
+
 La fase 10 incorpora únicamente presentación: paleta CSS semántica, resolución de tema
 antes del montaje, hook React para preferencia del sistema/usuario y controles accesibles
 de tema/menú. localStorage guarda solo la preferencia visual. No cambia HTTP ni SQLite.

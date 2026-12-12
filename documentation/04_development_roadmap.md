@@ -1,5 +1,14 @@
 # Hoja de ruta
 
+## Fase 10.1: experimento Glass/IoT
+
+Fase 10 integrada mediante PR #8 (7296950). Main limpio y sincronizado al inicio;
+rama `feat/glass-dashboard-experiment`. Presentación experimental con paleta semántica,
+cristal moderado, superficies compatibles, tarjetas de tanques y actividad ligada al
+estado del simulador. No cambia arquitectura, datos ni dependencias. Evidencia y límites
+en [sistema de temas](16_visual_themes.md#fase-101-experimento-glassiot).
+Pendiente aprobación visual antes de commit e integración; no avanzar automáticamente.
+
 ## Fase 10: modernización visual implementada
 
 Base main limpia y actualizada: PR #7, merge 6888818; rama `feat/dashboard-dark-theme`.

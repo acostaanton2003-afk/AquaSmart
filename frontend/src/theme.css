@@ -1,7 +1,10 @@
 /* Semantic palette: feature styles never depend on a theme's literal colors. */
 :root {
   color-scheme:light;
-  --canvas:#f2f6f9; --surface:#ffffff; --surface-raised:#f5f9fc;
+  --canvas:#edf7f4; --surface:#ffffff; --surface-raised:#f2f9f7;
+  --glass-surface:#ffffffed; --glass-border:#9dbfb8; --glass-highlight:#ffffff;
+  --ambient-mint:#40e2b018; --ambient-cyan:#27b9d518; --chart-glow:#08798b33;
+  --scroll-thumb:#718e89; --scroll-track:#e6efed;
   --text:#18344b; --text-heading:#102c43; --text-secondary:#415b70; --text-muted:#536b7e;
   --border:#d5e0e8; --field-border:#7b91a3; --focus:#00758a;
   --accent:#08798b; --accent-strong:#146ca4; --accent-soft:#e6f4f7;
@@ -33,11 +36,14 @@
 
 :root[data-theme='dark'] {
   color-scheme:dark;
-  --canvas:#0c141f; --surface:#162331; --surface-raised:#233645;
+  --canvas:#0a151e; --surface:#142830; --surface-raised:#203940;
+  --glass-surface:#142830ed; --glass-border:#466b70; --glass-highlight:#b4fff024;
+  --ambient-mint:#40e2b012; --ambient-cyan:#27b9d514; --chart-glow:#27b9d54d;
+  --scroll-thumb:#6b9697; --scroll-track:#142830;
   --text:#e8eff5; --text-heading:#e8eff5; --text-secondary:#bed0df; --text-muted:#9bb2c4;
   --border:#344c60; --field-border:#69849a; --focus:#55dbdf;
-  --accent:#26b9c8; --accent-strong:#78b7ff; --accent-soft:#193b45;
-  --primary:#26b9c8; --on-primary:#071b22; --chart-line:#56bfea;
+  --accent:#40e2b0; --accent-strong:#67d7ee; --accent-soft:#193b3b;
+  --primary:#40e2b0; --on-primary:#071b22; --chart-line:#63d7ec;
   --info:#8cbeff; --info-soft:#20344e;
   --normal:#58d1b1; --normal-soft:#183b36; --normal-fill:#58d1b1;
   --warning:#e7ae4c; --warning-soft:#3c3120; --warning-fill:#e7ae4c;

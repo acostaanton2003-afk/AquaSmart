@@ -25,7 +25,7 @@ function Plot({ history }: { history: History }) {
     <div className="chart-legend"><span className="legend-dot" /> Medición simulada<span>{readings.length} muestras · {history.unit}</span></div>
     <svg className="history-chart" viewBox="0 0 720 250" role="img" aria-label={`Historial de mediciones en ${history.unit}`}>
       <defs><linearGradient id="water-fill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="var(--chart-line)" stopOpacity=".18" /><stop offset="100%" stopColor="var(--chart-line)" stopOpacity="0" />
+        <stop offset="0%" stopColor="var(--chart-line)" stopOpacity=".3" /><stop offset="100%" stopColor="var(--chart-line)" stopOpacity=".02" />
       </linearGradient></defs>
       {[0, 1, 2, 3, 4].map(index => {
         const y = 202 - index * 42.5
