@@ -20,6 +20,13 @@ paleta de colores. No hay carpetas, dependencias ni configuración de ejecución
 `SimulationPanel.tsx` expone `data-running` derivado de su estado existente y un punto
 decorativo con `aria-hidden`; su prueba verifica inicio/pausa. CSS usa ese atributo
 para actividad y reflejo del agua, conservando altura y valores accesibles del tanque.
+La corrección posterior sustituye ese reflejo por `components/TankWater.tsx`: SVG
+decorativo con dos curvas Bézier, degradado y clipPath único por tanque. `TankCard`
+conserva el medidor accesible y pasa únicamente la medición. CSS desplaza horizontalmente
+las capas en sentidos opuestos, con pausa ligada al atributo existente de simulación;
+no hay actualizaciones React por fotograma ni nuevo polling. La transición vertical
+representa la media `100 - porcentaje`, con amplitud reducida cerca de 0/100 y sin agua
+si no existen muestras. `TankWater.test.tsx` cubre límites, altura e IDs independientes.
 `HistoryChart.tsx` solo ajusta opacidad del relleno SVG; geometría y datos no cambian.
 
 Flujo: estado recibido por HTTP → atributo de presentación → CSS; preferencia de tema
