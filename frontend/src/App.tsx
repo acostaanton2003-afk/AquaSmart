@@ -5,6 +5,8 @@ import { Icon, type IconName } from './components/Icon'
 import { SimulationPanel } from './components/SimulationPanel'
 import { MapPanel } from './components/MapPanel'
 import { IncidentPanel, type ReportContext } from './components/IncidentPanel'
+import { useTheme } from './useTheme'
+import { ThemeToggle } from './components/ThemeToggle'
 
 const navigation: { id: string; label: string; icon: IconName }[] = [
   { id: 'overview', label: 'Visión general', icon: 'overview' },
@@ -18,6 +20,8 @@ const navigation: { id: string; label: string; icon: IconName }[] = [
 ]
 
 export default function App() {
+  const { theme, selectTheme } = useTheme()
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [data, setData] = useState<Overview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -51,16 +55,16 @@ export default function App() {
     window.addEventListener('keydown', close)
     return () => window.removeEventListener('keydown', close)
   }, [menuOpen])
-  return <div className="app-layout">
+  return <div className={`app-layout ${sidebarCollapsed ? 'is-collapsed' : ''}`}>
     <a className="skip-link" href="#main">Saltar al contenido</a>
     {menuOpen && <button className="nav-overlay" aria-label="Cerrar navegación" onClick={() => setMenuOpen(false)} />}
     <aside id="navigation" className={`sidebar ${menuOpen ? 'is-open' : ''}`}>
       <a href="#overview" className="brand" onClick={() => setMenuOpen(false)}><span className="brand-mark"><Icon name="drop" /></span>
-        <span>Aqua<span className="brand-light">Smart</span><small>GESTIÓN DEL AGUA</small></span></a>
+        <span className="brand-copy">Aqua<span className="brand-light">Smart</span><small>GESTIÓN DEL AGUA</small></span></a>
       <p className="nav-caption">ESPACIO DE TRABAJO</p>
       <nav aria-label="Navegación principal">{navigation.map(item => <a key={item.id} href={`#${item.id}`}
         className={active === item.id ? 'active' : ''} aria-current={active === item.id ? 'location' : undefined}
-        onClick={() => { setActive(item.id); setMenuOpen(false); if (item.id === 'reports') setReportContext({}) }}><Icon name={item.icon} />{item.label}
+        title={item.label} onClick={() => { setActive(item.id); setMenuOpen(false); if (item.id === 'reports') setReportContext({}) }}><Icon name={item.icon} /><span className="nav-label">{item.label}</span>
         {active === item.id && <span className="nav-active-dot" />}</a>)}</nav>
       <div className="sidebar-bottom"><span className="local-dot" /> ENTORNO LOCAL
         <p>Un proyecto para cuidar<br />cada gota.</p><small>CEUTEC · Honduras<br />Prototipo académico</small></div>
@@ -68,8 +72,11 @@ export default function App() {
     <div className="workspace">
       <header className="topbar"><div className="topbar-left"><button className="menu-toggle" aria-label="Abrir navegación"
         aria-controls="navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><Icon name="menu" /></button>
-        <span className="residential-mark"><Icon name="tank" /></span><span>{data?.summary.residential.name ?? 'Espacio demostrativo'}<small>San Pedro Sula, Honduras · Ubicación ficticia</small></span></div>
-        <span className="demo-pill"><span /> Modo demostrativo</span></header>
+        <button className="desktop-menu-toggle" type="button" aria-label={sidebarCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
+          aria-controls="navigation" aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(value => !value)}>
+          <Icon name={sidebarCollapsed ? 'chevronRight' : 'chevronLeft'} /></button>
+        <span className="residential-mark"><Icon name="tank" /></span><span className="residential-copy">{data?.summary.residential.name ?? 'Espacio demostrativo'}<small>San Pedro Sula, Honduras · Ubicación ficticia</small></span></div>
+        <div className="topbar-actions"><span className="demo-pill"><span /> Modo demostrativo</span><ThemeToggle theme={theme} onChange={selectTheme} /></div></header>
       <main id="main">
         <section id="overview" className="page-heading"><div><p className="eyebrow">MONITOREO HÍDRICO RESIDENCIAL</p>
           <h1>Visión general<span>.</span></h1><p>Una mirada clara al agua de tu comunidad.</p></div>

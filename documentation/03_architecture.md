@@ -1,6 +1,11 @@
 # Arquitectura y decisiones
 
-## Arquitectura vigente al cierre de fase 09
+## Arquitectura vigente al cierre de fase 10
+
+La fase 10 incorpora únicamente presentación: paleta CSS semántica, resolución de tema
+antes del montaje, hook React para preferencia del sistema/usuario y controles accesibles
+de tema/menú. localStorage guarda solo la preferencia visual. No cambia HTTP ni SQLite.
+Detalles y evidencia: [sistema de temas](16_visual_themes.md).
 
 El prototipo es un monolito modular local con interfaz React/TypeScript/Vite y API FastAPI.
 No hay integración remota activa ni sensores físicos. El navegador consulta HTTP loopback

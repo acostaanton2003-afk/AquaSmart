@@ -379,6 +379,19 @@ la advertencia previa Starlette/HTTPX. No se modificó el CSS del diseño aproba
 
 ## Fase 09: evidencia de validación integral
 
+La fase 10 posterior se describe en [sistema de temas](16_visual_themes.md).
+Nuevos archivos en `frontend/src`: `theme.ts` valida/aplica preferencias; `useTheme.ts`
+gestiona estado y eventos del sistema; `components/ThemeToggle.tsx` presenta el control;
+`theme.css` centraliza la paleta y `theme.test.tsx` comprueba sus guardas y persistencia.
+`main.tsx` inicializa el tema antes de montar React. `App.tsx` conserva sus módulos y
+añade estado exclusivamente visual para el menú de escritorio. Los iconos, gráfico SVG,
+guías/controles Leaflet y estilos existentes usan las variables semánticas. Fotografías
+y coordenadas permanecen intactas. No hay variables de entorno nuevas ni dependencias.
+Pruebas vigentes: 33 frontend aprobadas (30 unitarias y tres integraciones aisladas),
+TypeScript/Vite correctos. Backend sin cambios; su evidencia de 252 pruebas sigue abajo.
+Pendientes y validación manual del tema se centralizan en la guía enlazada.
+
+
 Base: main limpio/actualizado con PR #6 y merge 0b32b9e; rama feat/final-demo-validation.
 No se añadieron funciones, dependencias, cambios de diseño o módulos de aplicación.
 Se corrigieron documentos que todavía describían persistencia solo en memoria y el

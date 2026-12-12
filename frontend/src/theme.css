@@ -1,0 +1,60 @@
+/* Semantic palette: feature styles never depend on a theme's literal colors. */
+:root {
+  color-scheme:light;
+  --canvas:#f2f6f9; --surface:#ffffff; --surface-raised:#f5f9fc;
+  --text:#18344b; --text-heading:#102c43; --text-secondary:#415b70; --text-muted:#536b7e;
+  --border:#d5e0e8; --field-border:#7b91a3; --focus:#00758a;
+  --accent:#08798b; --accent-strong:#146ca4; --accent-soft:#e6f4f7;
+  --primary:#116a8a; --on-primary:#ffffff; --chart-line:#127caf;
+  --info:#185f94; --info-soft:#eaf3fc;
+  --normal:#136653; --normal-soft:#e7f5ee; --normal-fill:#277475;
+  --warning:#805411; --warning-soft:#fff5e5; --warning-fill:#8a6018;
+  --critical:#a52b35; --critical-soft:#fff0f0; --critical-fill:#b63d43;
+  --marker-text:#ffffff; --marker-border:#ffffff;
+  --sidebar:#102c43; --sidebar-text:#e8eff5; --sidebar-muted:#abc1d2;
+  --sidebar-active:#245d80; --sidebar-accent:#72d3e1; --sidebar-hover:#233f55; --sidebar-line:#345267;
+  --module-simulation-accent:#515d91; --module-simulation-bg:#f1f2f9;
+  --module-map-accent:#286d70; --module-map-bg:#edf6f5;
+  --module-sensors-accent:#286b86; --module-sensors-bg:#eef6fa;
+  --module-alerts-accent:var(--warning); --module-alerts-bg:#fbf6ec;
+  --module-incidents-accent:#53618b; --module-incidents-bg:#f1f3f8;
+  --map-canvas:#e9f0f4; --map-guide:#647b8e;
+  --vessel-border:#8da6bb; --vessel-bg:#f0f7fb; --vessel-glow:#d8e9f3;
+  --water-top:#70c9f4; --water-bottom:#248fc5; --water-edge:#b0e6ff;
+  --water-warning-top:#f2d591; --water-warning-bottom:#dca73b;
+  --water-critical-top:#f5af94; --water-critical-bottom:#db7354;
+  --vessel-lines:#ffffff80; --overlay:#09223899;
+  --skeleton-base:#eaf0f6; --skeleton-shine:#f8fafc;
+  --card-shadow:0 5px 20px #0d2a3d0d; --marker-shadow:0 2px 6px #0c233f55;
+  /* Existing names remain aliases, so components keep a single styling vocabulary. */
+  --navy:var(--text-heading); --muted:var(--text-muted); --line:var(--border); --blue:var(--accent);
+  --module-accent:var(--accent-strong); --module-tint:var(--info-soft);
+}
+
+:root[data-theme='dark'] {
+  color-scheme:dark;
+  --canvas:#0c141f; --surface:#162331; --surface-raised:#233645;
+  --text:#e8eff5; --text-heading:#e8eff5; --text-secondary:#bed0df; --text-muted:#9bb2c4;
+  --border:#344c60; --field-border:#69849a; --focus:#55dbdf;
+  --accent:#26b9c8; --accent-strong:#78b7ff; --accent-soft:#193b45;
+  --primary:#26b9c8; --on-primary:#071b22; --chart-line:#56bfea;
+  --info:#8cbeff; --info-soft:#20344e;
+  --normal:#58d1b1; --normal-soft:#183b36; --normal-fill:#58d1b1;
+  --warning:#e7ae4c; --warning-soft:#3c3120; --warning-fill:#e7ae4c;
+  --critical:#ef8282; --critical-soft:#40262e; --critical-fill:#ef6464;
+  --marker-text:#0c141f; --marker-border:#162331;
+  --sidebar:#101d2a; --sidebar-active:#213d53; --sidebar-hover:#233645; --sidebar-line:#344c60;
+  --module-simulation-accent:#b0b7f3; --module-simulation-bg:#252a43;
+  --module-map-accent:#71d5cf; --module-map-bg:#183437;
+  --module-sensors-accent:#82c8ec; --module-sensors-bg:#1b3043;
+  --module-alerts-bg:#332d22;
+  --module-incidents-accent:#b6c4e6; --module-incidents-bg:#252e43;
+  --map-canvas:#0f1e2b; --map-guide:#8eaabd;
+  --vessel-border:#617e93; --vessel-bg:#172e3e; --vessel-glow:#132330;
+  --water-top:#37bccc; --water-bottom:#167a9d; --water-edge:#72d9e2;
+  --water-warning-top:#f0c57a; --water-warning-bottom:#b37d27;
+  --water-critical-top:#ef8888; --water-critical-bottom:#b5424d;
+  --vessel-lines:#ffffff29; --overlay:#00080fb3;
+  --skeleton-base:#233645; --skeleton-shine:#30495e;
+  --card-shadow:0 8px 24px #0000002e; --marker-shadow:0 2px 7px #00000080;
+}

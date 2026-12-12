@@ -1,4 +1,14 @@
 # Hoja de ruta
+
+## Fase 10: modernización visual implementada
+
+Base main limpia y actualizada: PR #7, merge 6888818; rama `feat/dashboard-dark-theme`.
+Temas claro/oscuro, preferencia persistida/sistema y menú de escritorio contraíble,
+sin cambios de backend, contratos o dependencias. 33 pruebas frontend (tres integraciones
+reales aisladas), TypeScript y Vite aprobados. Ambos temas comprobados a cuatro anchos.
+Validación visual final del usuario y commit manual pendientes; no avanzar de fase.
+Ver [implementación, evidencia y límites](16_visual_themes.md).
+
 Cada fase requiere autorización antes de comenzar. No se fijan fechas sin conocer equipo, disponibilidad y entrega académica. Los cierres anteriores conservan su estado histórico; el resultado vigente de validación se registra en 09_supabase_setup.md.
 
 | Fase | Entregable | Criterio de cierre |
