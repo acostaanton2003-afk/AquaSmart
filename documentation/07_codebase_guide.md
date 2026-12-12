@@ -63,7 +63,7 @@ Evidencia, rendimiento medido, fallback y validación pendiente se centralizan e
 | frontend/src/main.tsx | Entrada React en StrictMode e importación de estilos. |
 | frontend/src/App.tsx | Navegación adaptable y polling del resumen cada dos segundos, con cancelación y sin solapar peticiones. |
 | frontend/src/api/monitoring.ts | Tipos del cliente y fetch a FastAPI; verifica JSON básico y fuente local. |
-| frontend/src/components/Dashboard.tsx | Indicadores, tarjetas de tanques, sensores, alertas e incidentes basados en la API. |
+| frontend/src/components/Dashboard.tsx | Indicadores, tarjetas de tanques, sensores, alertas e incidentes basados en la API; la lista de alertas activas usa `aria-live="polite"` para anunciar cambios a lectores de pantalla. |
 | frontend/src/components/HistoryChart.tsx | Selector de sensor, carga cancelable, gráfico SVG y tabla accesible de muestras. |
 | frontend/src/components/Icon.tsx | Iconos SVG locales sin paquetes ni peticiones externas. |
 | frontend/src/components/SimulationPanel.tsx | Escenarios, comandos iniciar/pausar/reset y explicación de reglas obtenidas del backend. |

@@ -35,7 +35,7 @@ export function Dashboard({ data, refreshKey, onReportAlert, onIncidentSelect }:
       <section id="alerts" className="panel alerts-panel module-section module-alerts" aria-labelledby="alerts-title">
         <ModuleHeading id="alerts-title" icon="alert" eyebrow="ATENCIÓN Y SEGUIMIENTO" title="Alertas activas"
           description="Señales detectadas que requieren revisión humana."><span className="count-pill">{activeAlerts.length}</span></ModuleHeading>
-        {!activeAlerts.length ? <Empty>No hay alertas activas.</Empty> : <ul className="alert-list">{activeAlerts.map(alert => {
+        {!activeAlerts.length ? <Empty>No hay alertas activas.</Empty> : <ul className="alert-list" aria-live="polite">{activeAlerts.map(alert => {
           const sensor = data.sensors.find(item => item.id === alert.sensor_id)
           return <li key={alert.id}><span className={`alert-icon ${alert.severity}`}><Icon name="alert" /></span><div>
             <span className={`severity-text ${alert.severity}`}>{alert.severity === 'critical' ? 'CRÍTICA' : 'ATENCIÓN'}</span>
