@@ -179,6 +179,19 @@ Docker permanece como mejora futura opcional.
 
 ## Colaboración y documentación
 
+### Temas y navegación (fase 10)
+
+El botón de sol/luna del encabezado alterna los temas claro y oscuro. Antes de elegir,
+se respeta la preferencia del sistema operativo, incluidos sus cambios. La selección
+se guarda en `localStorage` de ese navegador y origen; no requiere credenciales ni
+modifica los reportes. Si el almacenamiento está bloqueado, funciona durante la pestaña.
+El botón de flecha contrae/expande el menú en escritorio; en teléfono se conserva
+el menú móvil. La contracción se restablece al recargar.
+
+La ejecución sigue siendo `Iniciar-AquaSmart.bat` desde la raíz en Windows.
+Validación, implementación y limitaciones: [Sistema de temas](documentation/16_visual_themes.md).
+
+
 Usar ramas independientes y Pull Requests revisados; cada agente debe leer AGENTS.md y
 las guías pertinentes antes de modificar código. No versionar .env reales, certificados
 personales, entornos ni resultados de build. El usuario realiza commits en GitHub Desktop;

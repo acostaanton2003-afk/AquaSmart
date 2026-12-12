@@ -56,6 +56,18 @@ it('renders API values, demo identity, levels, alerts and chart', async () => {
   expect(request).toHaveBeenCalledWith('http://127.0.0.1:8000/monitoring/overview', expect.objectContaining({ signal: expect.any(AbortSignal) }))
 })
 
+it('collapses and expands desktop navigation without removing accessible links', async () => {
+  vi.stubGlobal('fetch', mockApi())
+  const view = render(<App />)
+  await screen.findByText('15%')
+  fireEvent.click(screen.getByRole('button', { name: 'Contraer menú lateral' }))
+  expect(view.container.querySelector('.app-layout.is-collapsed')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Expandir menú lateral' }).getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByRole('link', { name: 'Mapa interactivo' }).getAttribute('href')).toBe('#map')
+  fireEvent.click(screen.getByRole('button', { name: 'Expandir menú lateral' }))
+  expect(view.container.querySelector('.app-layout.is-collapsed')).toBeNull()
+})
+
 it('rounds visible sensor values while preserving the precise tank meter value', async () => {
   const data = overview()
   data.sensors[0].latest_reading = { ...reading, value: 65.123456 }

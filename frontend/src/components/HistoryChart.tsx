@@ -25,7 +25,7 @@ function Plot({ history }: { history: History }) {
     <div className="chart-legend"><span className="legend-dot" /> Medición simulada<span>{readings.length} muestras · {history.unit}</span></div>
     <svg className="history-chart" viewBox="0 0 720 250" role="img" aria-label={`Historial de mediciones en ${history.unit}`}>
       <defs><linearGradient id="water-fill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#148cde" stopOpacity=".18" /><stop offset="100%" stopColor="#148cde" stopOpacity="0" />
+        <stop offset="0%" stopColor="var(--chart-line)" stopOpacity=".18" /><stop offset="100%" stopColor="var(--chart-line)" stopOpacity="0" />
       </linearGradient></defs>
       {[0, 1, 2, 3, 4].map(index => {
         const y = 202 - index * 42.5
@@ -33,8 +33,8 @@ function Plot({ history }: { history: History }) {
           <text x="40" y={y + 4} textAnchor="end">{formatMeasurement(maximum * index / 4)}</text></g>
       })}
       <polygon points={`54,202 ${line} ${points[points.length - 1].x},202`} fill="url(#water-fill)" />
-      <polyline points={line} fill="none" stroke="#168cdb" strokeWidth="3" strokeLinejoin="round" />
-      {points.map(({ x, y, item }) => <circle key={item.id} cx={x} cy={y} r="4" fill="white" stroke="#168cdb" strokeWidth="2">
+      <polyline points={line} fill="none" stroke="var(--chart-line)" strokeWidth="3" strokeLinejoin="round" />
+      {points.map(({ x, y, item }) => <circle key={item.id} cx={x} cy={y} r="4" fill="var(--surface)" stroke="var(--chart-line)" strokeWidth="2">
         <title>{measurementTime(item.measured_at)}: {formatMeasurement(item.value)} {history.unit}</title></circle>)}
       <text x="54" y="231">{measurementTime(readings[0].measured_at)}</text>
       <text x="684" y="231" textAnchor="end">{measurementTime(readings[readings.length - 1].measured_at)}</text>

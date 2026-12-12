@@ -61,7 +61,7 @@ export function LeafletMap({ points, selectedKey, onSelect, onPick }: {
       if (dx || dy) {
         const origin = map.current.latLngToLayerPoint([point.latitude, point.longitude])
         const endpoint = map.current.layerPointToLatLng(origin.add([dx, dy]))
-        L.polyline([[point.latitude, point.longitude], endpoint], { color: '#668397', weight: 1, opacity: .7, interactive: false }).addTo(layer.current)
+        L.polyline([[point.latitude, point.longitude], endpoint], { color: 'var(--map-guide)', weight: 1, opacity: .7, interactive: false }).addTo(layer.current)
       }
       const marker = L.marker([point.latitude, point.longitude], {
         icon: L.divIcon({ className: `demo-marker marker-${point.kind} marker-${point.status}`,
