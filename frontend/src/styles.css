@@ -379,9 +379,6 @@ section[id] { scroll-margin-top: 20px; }
 .demo-shortcuts a { padding:12px 18px; background:var(--accent-soft); color:var(--text-secondary); border:1px solid var(--border); border-radius:10px; font-size:.9rem; font-weight:650; text-decoration:none; }
 .tank-visual-row { display:flex; gap:26px; align-items:center; margin:22px 0; }
 .tank-vessel { width:100px; height:132px; flex-shrink:0; border:3px solid var(--vessel-border); border-radius:18px 18px 24px 24px; position:relative; overflow:hidden; background:var(--vessel-bg); box-shadow:inset 0 0 14px var(--vessel-glow); }
-.tank-water { position:absolute; bottom:0; left:0; right:0; background:linear-gradient(135deg,var(--water-top),var(--water-bottom)); transition:height 1.2s ease; border-top:3px solid var(--water-edge); }
-.tank-critical .tank-water { background:linear-gradient(135deg,var(--water-critical-top),var(--water-critical-bottom)); }
-.tank-warning .tank-water { background:linear-gradient(135deg,var(--water-warning-top),var(--water-warning-bottom)); }
 .vessel-lines { position:absolute; inset:15px 8px; background:repeating-linear-gradient(to top,transparent 0,transparent 24px,var(--vessel-lines) 25px,var(--vessel-lines) 26px); }
 .tank-level small { display:block; margin-top:10px; color:var(--text-muted); }
 .tank-flows { display:flex; justify-content:space-between; gap:12px; font-size:.85rem; color:var(--text-muted); padding:12px 0; border-top:1px solid var(--border); }
@@ -389,7 +386,6 @@ section[id] { scroll-margin-top: 20px; }
 .badge.normal { background:var(--normal-soft); color:var(--normal); }
 .badge.warning { background:var(--warning-soft); color:var(--warning); }
 .report-description { white-space:pre-wrap; }
-@media (prefers-reduced-motion:reduce) { .tank-water { transition:none; } }
 @media (max-width:900px) { .report-grid { grid-template-columns:1fr; }.incident-detail { border-left:0; border-top:1px solid var(--border); padding:24px 0 0; } }
 @media (max-width:480px) { .form-row { grid-template-columns:1fr; gap:0; }.demo-shortcuts a { width:100%; }.tank-visual-row { gap:18px; } }
 

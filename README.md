@@ -185,6 +185,8 @@ La fase 10.1 experimenta con superficies de cristal casi opacas, fondo ambiental
 acentos menta/turquesa y tarjetas de tanques mejor distribuidas. El indicador y reflejo
 decorativo del agua se animan solo durante la simulación activa, salvo movimiento reducido.
 El nivel sigue representando la medición original. No requiere instalación adicional.
+La corrección de agua utiliza dos olas SVG con movimiento opuesto: conservan su forma
+al pausar y continúan al reanudar. Movimiento reducido las mantiene estáticas.
 El desenfoque se omite en móvil y dispone de alternativa sólida en navegadores sin soporte.
 La fase 10 integrada continúa como referencia hasta aprobar este experimento.
 

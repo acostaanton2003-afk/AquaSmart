@@ -22,9 +22,9 @@ automáticamente si el resultado no convence.
   La revisión de capturas detectó tarjetas demasiado estrechas a 768 px pese a no existir
   overflow de página. Se corrigió con columnas auto-fit de ancho mínimo adaptable de
   250 px, sin reducir el texto ni ocultar datos.
-- El reflejo se desplaza dentro del agua sin mover su límite superior ni cambiar altura,
-  porcentaje, cálculos o valores ARIA. Solo se anima cuando `data-running=true`, al igual
-  que el punto de actividad. Sin soporte de `:has`, el reflejo permanece estático.
+- La primera versión desplazaba únicamente un reflejo sobre un rectángulo. La validación
+  manual mostró que no satisfacía la representación de olas; se sustituyó por SVG como
+  se explica en la corrección siguiente. El punto de actividad conserva su comportamiento.
 - Gráfico con relleno de mayor profundidad y sombra tenue; mismos puntos, escalas y valores.
   Barras de desplazamiento conservan tamaño normal, foco visible y controles nativos.
   Microinteracciones breves sin saltos de distribución; movimiento reducido desactiva
@@ -72,6 +72,52 @@ Iniciar/pausar simulación y comprobar que solo la actividad/reflejo se animan; 
 movimiento reducido y repetir. Probar teclado, foco y menú móvil/contraíble. Comparar con
 fase 10 en GitHub antes de aprobar. Si la lectura o fluidez empeoran en el equipo de demo,
 no integrar este experimento; preservar la versión anterior y acordar ajustes puntuales.
+
+### Corrección: superficie de agua con olas SVG
+
+Diagnóstico previo a editar: `TankCard` usaba un div con borde superior recto de 3 px.
+En Edge, con simulación activa, el pseudo-elemento tenía `animation-name: water-light`,
+duración 7 s y `animation-play-state: running`; su fondo cambió de 100 % a 96.58 % en
+900 ms. El estado sí llegaba mediante `data-running` y el selector relacional CSS, sin
+prop de simulación en el tanque. No existía geometría ondulada que mover; no era un
+fallo del backend ni un override accidental. Movimiento reducido lo desactivaba correctamente.
+
+`TankWater.tsx` dibuja dos capas de curvas Bézier periódicas y simétricas con degradado,
+transparencia y desfase. Un clipPath independiente por instancia limita el dibujo al
+interior. El grupo vertical tiene media `100 - porcentaje`; las capas internas se desplazan
+con CSS transform en direcciones opuestas durante 2.5 y 4 s. La amplitud visible máxima
+es 4.5 unidades del viewBox de 100 (aproximadamente 6 px en el tanque actual) y disminuye
+cerca de los extremos. A 0 o sin muestra no hay paths; a 100 el área completa es plana y
+llena, sin inventar aire ni agua exterior. Se conserva el valor original del medidor ARIA.
+
+La media cambia con una transición de 1.2 s, desactivada con movimiento reducido.
+Al pausar se conserva la fase ondulada alcanzada mediante animation-play-state; al
+reanudar continúa. El estado de simulación sigue llegando por el selector CSS existente,
+sin segundo reloj ni actualizaciones React por fotograma. La paleta de cada estado se
+hereda de las variables semánticas. Se retiraron las reglas del rectángulo y del reflejo
+para evitar estilos obsoletos. Distribución de tarjetas, backend y datos no cambian.
+
+Validación de la corrección: Edge headless midió las matrices transform de ambas capas
+en dos instantes separados aproximadamente 450 ms, para cada tema a 1440/768/390/360 px.
+Activas, avanzaron aproximadamente +11 y -18 unidades SVG; al pausar, ambas diferencias
+fueron cero; al reanudar volvieron a desplazarse. Con movimiento reducido ambas diferencias
+fueron cero. Se comprobaron duraciones efectivas 2.5/4 s, curvas y capturas con superficie
+ondulada, sin excepciones JavaScript ni overflow de página. La media visual fue 35 con
+medición 65 %, sin alterar el medidor. También se verificó el escenario crítico real de
+nivel bajo: medición 12 %, media visual 88 y degradado crítico heredado de la paleta.
+Fixtures solo en el fetch del navegador comprobaron 0 % sin paths de agua y 100 % con
+cobertura completa plana; no cambiaron datos del servidor.
+Las pruebas unitarias añaden media 35/65 %, IDs únicos, muestras ausentes y límites.
+Suite final: 35 pruebas frontend aprobadas, incluidas tres integraciones HTTP reales;
+TypeScript y compilación Vite correctos. No se repitió backend, cuyo código no cambió.
+Las comprobaciones se realizaron con SQLite/puertos temporales, sin usar reportes del usuario.
+
+Para validar manualmente: iniciar con `Iniciar-AquaSmart.bat`, seleccionar Normal y observar
+dos olas desplazándose en sentidos opuestos. Pausar: deben conservar una superficie
+ondulada inmóvil; reanudar: deben continuar. Probar Nivel bajo para contrastar altura y
+porcentaje y repetir en ambos temas. Con movimiento reducido activado deben quedar estáticas.
+La geometría es una representación ilustrativa, no un modelo físico de oleaje ni volumen.
+Compatibilidad comprobada en Edge moderno; sin soporte de :has la animación queda pausada.
 
 Los apartados siguientes conservan la explicación y evidencia histórica de fase 10.
 
