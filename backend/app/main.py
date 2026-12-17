@@ -31,9 +31,24 @@ async def lifespan(application):
 
 
 app = FastAPI(title="AquaSmart API", lifespan=lifespan)
+LOCAL_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+configured_origins = os.environ.get("AQUASMART_CORS_ORIGINS", "")
+
+PUBLIC_ORIGINS = [
+    origin.strip()
+    for origin in configured_origins.split(",")
+    if origin.strip()
+]
+
+ALLOWED_ORIGINS = list(dict.fromkeys(LOCAL_ORIGINS + PUBLIC_ORIGINS))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
     allow_credentials=False,
